@@ -14,7 +14,7 @@
           "latitude": "Latitude (optional)",
           "longitude": "Longitude (optional)",
           "inverter_max_kw": "Inverter max output (kW, optional)",
-          "production_entity": "PV production energy sensor (kWh, for the learned correction)",
+          "production_entity": "PV production energy sensor (kWh, Wh or MWh, for the learned correction)",
           "trend_anchor_hour": "Today-trend reference hour (0-23, default 6)",
           "add_another": "Add another panel line",
           "battery_capacity_kwh": "Battery usable capacity (kWh)",
@@ -26,7 +26,7 @@
           "curtailment_entity": "Curtailment signal (binary sensor, input boolean or switch, optional)"
         },
         "data_description": {
-          "production_entity": "A cumulative energy sensor (kWh), e.g. your inverter's or energy meter's total production. A power sensor (W) will not work: it has no long-term sum statistics, so the learning and the reliability index would stay off.",
+          "production_entity": "A cumulative energy sensor (kWh, Wh or MWh), e.g. your inverter's or energy meter's total production. A power sensor (W) will not work: it has no long-term sum statistics, so the learning and the reliability index would stay off.",
           "battery_soc_entity": "Fill in the capacity and this sensor to turn on the battery state-of-charge projection. Home consumption is taken from your Energy dashboard, so it needs no sensor here.",
           "curtailment_entity": "On while your inverter is being held back for a reason the sky cannot explain: a full battery, a zero-export rule, a grid limit. The hours it marks are not learned as low production. Without it, a full battery is still detected from the state of charge sensor and the inverter cap."
         }
@@ -65,7 +65,7 @@
           "latitude": "Latitude (optional)",
           "longitude": "Longitude (optional)",
           "inverter_max_kw": "Inverter max output (kW, optional)",
-          "production_entity": "PV production energy sensor (kWh, for the learned correction)",
+          "production_entity": "PV production energy sensor (kWh, Wh or MWh, for the learned correction)",
           "trend_anchor_hour": "Today-trend reference hour (0-23, default 6)",
           "battery_capacity_kwh": "Battery usable capacity (kWh)",
           "battery_soc_entity": "Battery state of charge sensor (%)",
@@ -76,7 +76,7 @@
           "curtailment_entity": "Curtailment signal (binary sensor, input boolean or switch, optional)"
         },
         "data_description": {
-          "production_entity": "A cumulative energy sensor (kWh), e.g. your inverter's or energy meter's total production. A power sensor (W) will not work: it has no long-term sum statistics, so the learning and the reliability index would stay off.",
+          "production_entity": "A cumulative energy sensor (kWh, Wh or MWh), e.g. your inverter's or energy meter's total production. A power sensor (W) will not work: it has no long-term sum statistics, so the learning and the reliability index would stay off.",
           "battery_soc_entity": "Fill in the capacity and this sensor to turn on the battery state-of-charge projection. Home consumption is taken from your Energy dashboard, so it needs no sensor here.",
           "curtailment_entity": "On while your inverter is being held back for a reason the sky cannot explain: a full battery, a zero-export rule, a grid limit. The hours it marks are not learned as low production. Without it, a full battery is still detected from the state of charge sensor and the inverter cap."
         }
@@ -195,7 +195,7 @@
     },
     "production_entity_unset": {
       "title": "No production sensor: the forecast cannot learn",
-      "description": "{entry} has no production sensor. The forecast still runs on physics and weather, but nothing corrects it against what your panels really deliver. Pick the cumulative energy sensor (kWh) of your inverter or meter in the settings."
+      "description": "{entry} has no production sensor. The forecast still runs on physics and weather, but nothing corrects it against what your panels really deliver. Pick the cumulative energy sensor (kWh, Wh or MWh) of your inverter or meter in the settings."
     },
     "trend_anchor_hour": {
       "title": "Trend reference hour out of range",
@@ -231,7 +231,7 @@
     },
     "production_entity_kind": {
       "title": "Production sensor is not a cumulative energy sensor",
-      "description": "The production sensor of {entry}, {entity}, reports {unit} with state class {state_class}. The learning needs a cumulative energy sensor in kWh (state class total or total_increasing), not a power sensor. Pick your inverter's or meter's energy total; the Integral helper turns a power sensor into one."
+      "description": "The production sensor of {entry}, {entity}, reports {unit} with state class {state_class}. The learning needs a cumulative energy sensor in a supported energy unit (kWh, Wh or MWh) with state class total or total_increasing; a power sensor (W) will not work. Pick your inverter's or meter's energy total; the Integral helper turns a power sensor into one."
     },
     "battery_soc_entity_missing": {
       "title": "Battery state of charge sensor not found",

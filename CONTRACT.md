@@ -393,7 +393,8 @@ orientation.
 - Inverter max kW (optional clip) at the entry level, bounding the combined output of all
   lines.
 - The PV production sensor that drives the learned correction. It must be a
-  cumulative energy sensor (kWh) carrying long-term sum statistics: the learning
+  cumulative energy sensor (kWh, Wh or MWh) carrying long-term sum
+  statistics: the learning
   reads hourly `change` rows from the recorder, which a power (W) sensor does not
   have. The learning has two stages: a sky-residual map (the actual/model ratio per
   sun position, over 60 days, recency-weighted) and an analog ensemble, which since
