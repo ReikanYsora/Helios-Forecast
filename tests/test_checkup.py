@@ -166,6 +166,20 @@ def test_production_entity_must_exist_and_be_a_cumulative_energy_sensor() -> Non
     assert check_entities(data, energy, None, None) == []
 
 
+def test_production_entity_accepts_wh_and_mwh() -> None:
+    data = _config()
+    for unit in ("Wh", "MWh"):
+        for state_class in ("total", "total_increasing"):
+            energy = EntitySnapshot(
+                "sensor.pv_energy",
+                exists=True,
+                unit=unit,
+                device_class="energy",
+                state_class=state_class,
+            )
+            assert check_entities(data, energy, None, None) == []
+
+
 def test_battery_soc_and_curtailment_entities() -> None:
     data = _config(battery_soc_entity="sensor.soc", curtailment_entity="binary_sensor.limit")
     soc = EntitySnapshot("sensor.soc", exists=True, unit="kWh")

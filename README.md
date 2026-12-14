@@ -65,9 +65,10 @@ Helios Forecast is in the **HACS default store**.
 3. Go to **Settings** > **Devices and services** > **Add integration**, and search for **Helios Forecast**.
 4. Fill in your first panel line: orientation, peak power, and your PV production sensor.
 
-> The production sensor must be a **cumulative energy sensor in kWh**, your
-> inverter's or meter's running total, not an instantaneous power sensor in W.
-> Only an energy sensor carries the long-term statistics the learning reads.
+> The production sensor must be a **cumulative energy sensor** (kWh, Wh or
+> MWh), your inverter's or meter's running total, not an instantaneous power
+> sensor in W. Home Assistant converts it to kWh for the learning; only an
+> energy sensor carries the long-term statistics.
 
 <details>
 <summary>About the "custom integration" warning in your log</summary>
