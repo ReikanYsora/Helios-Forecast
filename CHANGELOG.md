@@ -41,6 +41,26 @@ over the day**, and 91 % of them come out ahead. It is not magic: most of what i
 
 Your history is read again with the new method at the first start: there is nothing to do, and nothing to relearn.
 
+### New: the forecast applies your limits (#58)
+
+In a step of its own, **Configure** > **Limits and battery details**. Nothing changes if you leave it empty.
+
+- **A grid export limit, zero included, and an inverter AC limit** (#73, #83). The forecast follows the battery as it fills,
+  then falls to what your home uses, as your inverter does. Those hours are recognised on your grid meters and no longer
+  learned as a dark sky.
+- **What is being held back**, now and over the day, in two sensors (#80): the sun you could still use.
+- **Forced charge and discharge hours**, from a schedule helper, for free or cheap tariffs (#65).
+- **Battery capacity, reserve and highest level read from an entity** (#70). The highest level is new.
+- **Two lines wired in series** are forecast at what the weaker one delivers (#48).
+
+### New: more of the forecast, in more places
+
+- **A horizon profile per line** (#101, by @incase, and #85), from 24 values to one per degree.
+- **The Energy dashboard keeps the forecast of the days gone by** (#74), as it stood when each hour began. For the days
+  before this update, it shows what today's model would have said.
+- **The day sensors carry their hours** (#69) and **a low and a high** (#98): eight days in ten fall between the two.
+- **An address for evcc** (#43): `/api/helios_forecast/evcc`.
+
 ### Fixed: snow on the ground is not snow on the panels (#103)
 
 One centimetre of snow around the house was enough to hold the forecast down for weeks, on roofs that had shed

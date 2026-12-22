@@ -161,6 +161,42 @@ With more than one installation, pass `config_entry_id` (from **Settings** >
 {{ state_attr('sensor.helios_forecast_power_now', 'forecast') }}
 ```
 
+**Day by day.** Each `energy_day_1` (today) to `energy_day_7` sensor carries its own hours in an `hours` attribute, the
+shape seven-day forecast cards read, and the day's low and high as `p10_kwh` and `p90_kwh`: eight days in ten end up
+between the two.
+
+**For evcc.** `GET /api/helios_forecast/evcc` answers in the format of evcc's custom solar forecast, watts per quarter
+of an hour in UTC. It asks for a long-lived access token of your Home Assistant user, and for `?entry_id=` when you have
+several installations:
+
+```yaml
+tariffs:
+  solar:
+    - type: custom
+      tariff: solar
+      forecast:
+        source: http
+        uri: http://homeassistant.local:8123/api/helios_forecast/evcc
+        headers:
+          Authorization: Bearer YOUR_LONG_LIVED_TOKEN
+```
+
+---
+
+## When something holds your installation back
+
+The forecast learns the sky. If your installation may not export, or only so much, or if its inverter passes less than
+its panels make, part of that sun has nowhere to go once the battery is full. Tell it in **Configure** > **Limits and
+battery details**, and the forecast is held to what your home, your battery and the grid can take, hour by hour, as the
+battery fills. Two sensors say what is lost: **Power held back now** and **Energy held back today**, which is the sun you
+could still use by starting something.
+
+- **Grid export limit**: 0 when no export is allowed. It needs the grid meters of your Energy dashboard, which also show
+  the past hours spent at the limit, so that they are not learned as a dark sky.
+- **Inverter AC output limit**: for hybrids whose battery takes on the DC side what the inverter cannot pass.
+
+It rests on what your home usually uses at that hour of the week, so read it as an estimate.
+
 ---
 
 ## Predicted battery state of charge
@@ -172,7 +208,9 @@ extra sensor to wire), and integrates the battery's charge from your current SoC
 
 Turn it on in the integration settings by filling in your **battery capacity** and
 your **state-of-charge sensor**; the reserve, efficiency and charge/discharge
-limits are optional. A **Predicted battery state of charge** sensor then appears,
+limits are optional. In **Limits and battery details** you can also set the highest level it charges to, read the
+capacity, the reserve and that level from entities when they change over time, and give the hours you force it to
+charge or discharge, a free or cheap tariff for instance, as a **schedule** helper. A **Predicted battery state of charge** sensor then appears,
 carrying the full curve as its `forecast` attribute (plus the projected low and
 high over those 48 hours, when each is reached, the forecast reliability so you
 know how far to trust it, and `consumption_coverage`, how much of the learn window
@@ -285,6 +323,13 @@ and the forecast sums them by their kWp share. Use **Configure** to edit the
 shared settings or the lines later. Each line can also override the shared
 inverter cap and GPS coordinates, for a micro-inverter string that saturates on
 its own or a line mounted somewhere other than the entry's home location.
+
+**One string across two faces.** Lines wired in series share one current, the one the less lit panels let through. Tick
+*wired in series with the previous line* on the second one, and both are forecast at what the weaker delivers.
+
+**A hill, a building, a wood on the horizon.** The learning finds what hides your sun, but slowly, and never quite as
+sharply as an edge. If you know your horizon, give it as a profile: the height in degrees of what stands there, evenly
+spaced clockwise from north, 24 values (one every 15 degrees) or up to 720 from a terrain model.
 
 ---
 
