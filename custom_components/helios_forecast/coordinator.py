@@ -851,7 +851,11 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         if self.data is None:
             return {}
         this_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-        out = {p.t.astimezone(dt_util.UTC).isoformat(): p.pv_w for p in self.archive_points if math.isfinite(p.pv_w)}
+        # The archive's energy rows and not its points: a point is an instant, a row the mean across its hour.
+        out = {
+            row["start"].astimezone(dt_util.UTC).isoformat(): row["mean"] * 1000.0
+            for row in self._forecast_stat_rows.get(FORECAST_ENERGY_KEY, [])
+        }
         out.update(self.data.summary.wh_hours)
         for hour, wh in self._issued.items():
             moment = dt_util.utc_from_timestamp(hour)
