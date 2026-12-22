@@ -110,6 +110,24 @@ def implausible_hour(kwh: float, start_ms: float, end_ms: float, total_kwp: floa
     return kwh / hours > ABOVE_PANELS_RATIO * total_kwp
 
 
+def without_catch_ups(production: List[ProductionBucket], total_kwp: float) -> List[ProductionBucket]:
+    """The history without the hours where the meter was silent, then caught up.
+
+    A meter read through a cloud service goes quiet for hours and then books everything at once. The catch-up is
+    an hour no panel could deliver and was already refused; the silent hours before it were not, and
+    taught that a bright sky gives nothing (#71). Both go. A silence that ends on an ordinary hour stays:
+    nothing tells it from a night or a snowed-in roof.
+    """
+    out: List[ProductionBucket] = []
+    for bucket in production:
+        if implausible_hour(bucket.kwh, bucket.start_ms, bucket.end_ms, total_kwp):
+            while out and out[-1].kwh == 0:
+                out.pop()
+            continue
+        out.append(bucket)
+    return out
+
+
 def sample_sky_residual(sky_map: SkyResidualMap, az_deg: float, alt_deg: float) -> float:
     """Bilinear actual/model ratio at a sun position, confidence-blended."""
     g = sky_map.global_ratio

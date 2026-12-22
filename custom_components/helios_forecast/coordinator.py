@@ -93,6 +93,7 @@ from .solar.residual import (
     ProductionBucket,
     SkyResidualInput,
     build_sky_residual_map,
+    without_catch_ups,
 )
 from .summary import ForecastSummary, summarize
 
@@ -190,6 +191,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # Production history (recorder change buckets) from the most recent refresh, kept so the
         # reliability index can reuse it without a second recorder fetch.
         self._production_buckets: List[ProductionBucket] = []
+        # The same history before anything is left out of it, which is what the check-up judges.
+        self._production_as_read: List[ProductionBucket] = []
         # Persisted today-trend reference (frozen daily snapshot of the predicted total). Survives
         # restarts so the morning anchor is not lost when HA restarts mid-day.
         self._trend_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.trend")
@@ -311,7 +314,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         production_entity = learning_from_config(data)
         if production_entity and self._production_history_read:
             problems += check_production_history(
-                self._production_buckets, production_entity, lat, lon, layout.total_kwp, now, LEARN_DAYS
+                self._production_as_read, production_entity, lat, lon, layout.total_kwp, now, LEARN_DAYS
             )
 
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -827,7 +830,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
 
     async def _build_residual_map(self, data, lat, lon, layout, cap, weather, now):
         """Learn the actual/model residual from the recorder's production history."""
-        self._production_buckets = []
+        self._production_buckets = self._production_as_read = []
         self._production_history_read = False
         production_entity = learning_from_config(data)
         if not production_entity or not self._history_ready:
@@ -843,6 +846,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
 
         # Mark the hours the inverter was held back before anything learns from them (curtailment.py).
         production = await self._flag_curtailed(data, production, learn_start, now)
+        self._production_as_read = production
+        production = without_catch_ups(production, layout.total_kwp)
         self._production_buckets = production
         if not production:
             _LOGGER.warning(

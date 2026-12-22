@@ -38,6 +38,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .config import battery_from_config
 from .const import DOMAIN
 from .coordinator import ForecastData, HeliosForecastCoordinator
+from .battery import soc_extreme
 from .forecast import forecast_point_dict
 from .statistics import WEATHER_FIELDS
 from .summary import ForecastSummary
@@ -379,14 +380,14 @@ class HeliosBatterySocSensor(CoordinatorEntity[HeliosForecastCoordinator], Senso
         if self.coordinator.data is None or not self.coordinator.data.battery_soc:
             return None
         soc = self.coordinator.data.battery_soc
-        low = min(soc, key=lambda p: p.soc)
-        high = max(soc, key=lambda p: p.soc)
+        low, low_time = soc_extreme(soc, "min")
+        high, high_time = soc_extreme(soc, "max")
         return {
             "forecast": [{"datetime": p.t.isoformat(), "soc": p.soc} for p in soc],
-            "min_soc": low.soc,
-            "min_soc_time": low.t.isoformat(),
-            "max_soc": high.soc,
-            "max_soc_time": high.t.isoformat(),
+            "min_soc": low,
+            "min_soc_time": low_time.isoformat(),
+            "max_soc": high,
+            "max_soc_time": high_time.isoformat(),
             "reliability": self.coordinator.data.reliability.overall,
             # Share of the learn window each Energy-dashboard source covered (see consumption.py): a source
             # far below the others is why a projection can run too optimistic.
@@ -432,9 +433,8 @@ class HeliosBatteryExtremeSensor(CoordinatorEntity[HeliosForecastCoordinator], S
     def native_value(self) -> Optional[float | datetime]:
         if self.coordinator.data is None or not self.coordinator.data.battery_soc:
             return None
-        soc = self.coordinator.data.battery_soc
-        point = min(soc, key=lambda p: p.soc) if self._extreme == "min" else max(soc, key=lambda p: p.soc)
-        return point.soc if self._field == "soc" else point.t
+        level, when = soc_extreme(self.coordinator.data.battery_soc, self._extreme)
+        return level if self._field == "soc" else when
 
 
 class HeliosTodayTrendSensor(CoordinatorEntity[HeliosForecastCoordinator], SensorEntity):

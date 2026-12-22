@@ -34,6 +34,7 @@ from custom_components.helios_forecast.solar.residual import (  # noqa: E402
     SkyResidualMap,
     ABOVE_PANELS_RATIO,
     capped_model_kwh,
+    without_catch_ups,
     _dt,
     _nearest_cloud_idx,
     build_sky_residual_map,
@@ -172,6 +173,27 @@ def _low_sun_buckets() -> list[ProductionBucket]:
             start = datetime(2026, 6, day, hour, tzinfo=timezone.utc).timestamp() * 1000.0
             buckets.append(ProductionBucket(start_ms=start, end_ms=start + 3_600_000, kwh=0.0))
     return buckets
+
+
+def test_the_silence_before_a_catch_up_is_not_learned_as_darkness() -> None:
+    """A cloud-read meter goes quiet all morning, then books it at once (#71)."""
+    buckets = _midday_buckets()
+    inp0 = _input(buckets)
+    real = [_model_kwh(b, inp0) for b in buckets]
+    metered = real.copy()
+    metered[2:6] = [0.0, 0.0, 0.0, sum(real[2:6]) + 40.0]
+    history = [ProductionBucket(b.start_ms, b.end_ms, kwh) for b, kwh in zip(buckets, metered)]
+
+    kept = without_catch_ups(history, inp0.layout.total_kwp)
+
+    assert [b.kwh for b in kept] == real[:2] + real[6:]
+    spoiled, clean = build_sky_residual_map(_input(history)), build_sky_residual_map(_input(kept))
+    assert spoiled is not None and clean is not None
+    assert spoiled.global_ratio < 0.9
+    assert abs(clean.global_ratio - 1.0) < 1e-9
+    # Ordinary nights and an ordinary morning after them are untouched.
+    quiet = [ProductionBucket(b.start_ms, b.end_ms, kwh) for b, kwh in zip(buckets, [0.0, 0.0, 1.0, 2.0])]
+    assert without_catch_ups(quiet, 5.0) == quiet
 
 
 def test_ratio_clamped_high() -> None:

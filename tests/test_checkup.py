@@ -231,6 +231,14 @@ def test_production_at_night_is_an_error_with_the_energy() -> None:
     assert problems[0].placeholders["kwh"] == "3"
 
 
+def test_a_meter_that_catches_up_at_night_is_not_production_at_night() -> None:
+    """One hour of 78 kWh at one in the morning is a meter that restarted, and one such hour is not worth a warning."""
+    history = _days(NOW, 10, 1.0)
+    at = next(i for i, b in enumerate(history) if b.kwh == 0.0)
+    history[at] = ProductionBucket(history[at].start_ms, history[at].end_ms, 78.0)
+    assert check_production_history(history, "sensor.pv", *HOME, 3.0, NOW, 60) == []
+
+
 def test_a_little_twilight_energy_is_not_night() -> None:
     # 0.01 kWh at 01:00 over 10 days: under the half-kWh floor and under 3 % of the day.
     assert check_production_history(_days(NOW, 10, 1.0, night_kwh=0.01), "sensor.pv", *HOME, 3.0, NOW, 60) == []

@@ -328,17 +328,20 @@ def check_production_history(
     for b in buckets:
         if b.kwh <= 0:
             continue
+        hours = max(1e-6, (b.end_ms - b.start_ms) / 3_600_000.0)
+        kw = b.kwh / hours
+        # More than the panels can make: the meter restarted, or caught up after a silence, and booked it
+        # all where it happened to be. Told on its own terms below, not as production at night (#79).
+        beyond = total_kwp > 0 and kw > ABOVE_PANELS_RATIO * total_kwp
         mid = datetime.fromtimestamp((b.start_ms + b.end_ms) / 2000.0, timezone.utc)
-        if sun_position(mid, lat, lon).altitude < NIGHT_ALTITUDE_DEG:
+        if beyond:
+            above += 1
+        elif sun_position(mid, lat, lon).altitude < NIGHT_ALTITUDE_DEG:
             night += b.kwh
         else:
             day += b.kwh
         last_positive_ms = max(last_positive_ms or 0.0, b.end_ms)
-        hours = max(1e-6, (b.end_ms - b.start_ms) / 3_600_000.0)
-        kw = b.kwh / hours
         peak_kw = max(peak_kw, kw)
-        if total_kwp > 0 and kw > ABOVE_PANELS_RATIO * total_kwp:
-            above += 1
 
     if night > max(NIGHT_KWH_FLOOR, NIGHT_SHARE * day):
         problems.append(Problem("production_at_night", ERROR, {**ph, "kwh": _fmt(round(night, 1))}))

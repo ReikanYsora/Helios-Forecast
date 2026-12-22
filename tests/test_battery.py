@@ -13,7 +13,7 @@ sys.path.insert(0, str(_REPO_ROOT))
 
 import pytest  # noqa: E402
 
-from custom_components.helios_forecast.battery import project_battery_soc  # noqa: E402
+from custom_components.helios_forecast.battery import BatterySocPoint, project_battery_soc, soc_extreme  # noqa: E402
 from custom_components.helios_forecast.config import INF, BatteryConfig  # noqa: E402
 from custom_components.helios_forecast.consumption import ConsumptionProfile  # noqa: E402
 from custom_components.helios_forecast.forecast import ForecastPoint  # noqa: E402
@@ -205,3 +205,20 @@ def test_an_instant_named_twice_is_projected_once() -> None:
     assert len(points) == 96
     assert len(instants) == 92
     assert instants == sorted(set(instants))
+
+
+def test_the_time_of_the_highest_level_does_not_change_day_at_every_refresh() -> None:
+    """Full on both days of the horizon: the first one is the answer, whichever is ahead by a hair (#100)."""
+    noon = datetime(2026, 11, 7, 12, tzinfo=timezone.utc)
+    tomorrow = noon + timedelta(days=1)
+    for today_level, tomorrow_level in ((100.0, 99.8), (99.8, 100.0)):
+        points = [
+            BatterySocPoint(noon - timedelta(hours=3), 60.0),
+            BatterySocPoint(noon, today_level),
+            BatterySocPoint(noon + timedelta(hours=12), 20.0),
+            BatterySocPoint(tomorrow, tomorrow_level),
+        ]
+        assert soc_extreme(points, "max") == (100.0, noon)
+        assert soc_extreme(points, "min") == (20.0, noon + timedelta(hours=12))
+    # A level that is really higher tomorrow is still tomorrow's.
+    assert soc_extreme([BatterySocPoint(noon, 70.0), BatterySocPoint(tomorrow, 90.0)], "max") == (90.0, tomorrow)

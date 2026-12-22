@@ -32,6 +32,22 @@ class BatterySocPoint:
     soc: float
 
 
+# Levels this close are the same level: a battery that fills on both days of the horizon reaches 99.8 % on one
+# and 100 % on the other, by turns.
+_SAME_LEVEL_PCT = 1.0
+
+
+def soc_extreme(points: List[BatterySocPoint], which: str) -> tuple[float, datetime]:
+    """The lowest ("min") or highest ("max") projected level, and the first instant it is as good as reached.
+
+    The first, not the exact one: between two days that end up equally full, the exact maximum went back and
+    forth at every refresh, and the time shown with it (#100).
+    """
+    pick = min if which == "min" else max
+    level = pick(p.soc for p in points)
+    return level, next(p.t for p in points if abs(p.soc - level) <= _SAME_LEVEL_PCT)
+
+
 def project_battery_soc(
     config: BatteryConfig,
     start_soc_frac: float,
