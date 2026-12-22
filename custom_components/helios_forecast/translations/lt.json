@@ -30,7 +30,7 @@
           "production_entity": "Kaupiamasis energijos jutiklis (kWh), pvz., bendra inverterio ar skaitiklio gamyba. Galios jutiklis (W) neveiks: jis neturi ilgalaikės sumos statistikos, todėl mokymasis ir patikimumo indeksas liktų išjungti.",
           "battery_soc_entity": "Užpildykite talpą ir šį jutiklį, kad įjungtumėte įkrovos prognozę. Namų suvartojimas imamas iš Energijos skydelio, jutiklio čia nereikia.",
           "curtailment_entity": "Įjungtas, kol inverteris ribojamas dėl priežasties, kurios dangus nepaaiškina: pilna baterija, nulinis eksportas, tinklo riba. Pažymėtos valandos nemokomos kaip maža gamyba. Be jo pilna baterija vis tiek aptinkama pagal įkrovos lygio jutiklį ir inverterio ribą.",
-          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...). Galima ir daugiau reikšmių vienodais tarpais: 360 reiškia vieną laipsniui."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Platuma šiai linijai (neprivaloma)",
           "longitude": "Ilguma šiai linijai (neprivaloma)",
           "add_another": "Pridėti dar vieną skydelių liniją",
-          "horizon_profile": "Horizonto profilis (neprivaloma, 24 kableliais atskirti kliūčių pakilimo kampai)"
+          "horizon_profile": "Horizonto profilis (neprivaloma, 24 kableliais atskirti kliūčių pakilimo kampai)",
+          "in_series_with_previous": "Sujungta nuosekliai su ankstesne eilute"
+        },
+        "data_description": {
+          "in_series_with_previous": "Abi eilutės sudaro vieną grandinę viename inverterio įėjime: silpniau apšviesta tada stabdo kitą."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Redaguoti nustatymus (vieta, inverteris, gamybos jutiklis, baterija, ribojimo signalas)",
           "lines": "Redaguoti skydelių linijas",
+          "limits": "Ribojimai ir baterijos duomenys",
           "benchmark": "Dalyvauti bendruomenės palyginime"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Kaupiamasis energijos jutiklis (kWh), pvz., bendra inverterio ar skaitiklio gamyba. Galios jutiklis (W) neveiks: jis neturi ilgalaikės sumos statistikos, todėl mokymasis ir patikimumo indeksas liktų išjungti.",
           "battery_soc_entity": "Užpildykite talpą ir šį jutiklį, kad įjungtumėte įkrovos prognozę. Namų suvartojimas imamas iš Energijos skydelio, jutiklio čia nereikia.",
           "curtailment_entity": "Įjungtas, kol inverteris ribojamas dėl priežasties, kurios dangus nepaaiškina: pilna baterija, nulinis eksportas, tinklo riba. Pažymėtos valandos nemokomos kaip maža gamyba. Be jo pilna baterija vis tiek aptinkama pagal įkrovos lygio jutiklį ir inverterio ribą.",
-          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...). Galima ir daugiau reikšmių vienodais tarpais: 360 reiškia vieną laipsniui."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Ilguma šiai linijai (neprivaloma)",
           "remove_this_line": "Pašalinti šią skydelių liniją",
           "add_another": "Pridėti dar vieną skydelių liniją",
-          "horizon_profile": "Horizonto profilis (neprivaloma, 24 kableliais atskirti kliūčių pakilimo kampai)"
+          "horizon_profile": "Horizonto profilis (neprivaloma, 24 kableliais atskirti kliūčių pakilimo kampai)",
+          "in_series_with_previous": "Sujungta nuosekliai su ankstesne eilute"
+        },
+        "data_description": {
+          "in_series_with_previous": "Abi eilutės sudaro vieną grandinę viename inverterio įėjime: silpniau apšviesta tada stabdo kitą."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: ribojimai ir baterijos duomenys",
+        "description": "Sistemoms, kurių gamyba ribojama arba kurių baterijos nustatymai keičiasi. Jei tai jums netinka, palikite viską tuščia.",
+        "data": {
+          "export_limit_kw": "Atidavimo į tinklą riba (kW, 0 = atiduoti draudžiama)",
+          "ac_limit_kw": "Inverterio AC išvesties riba (kW, neprivaloma)",
+          "battery_max_soc": "Didžiausias baterijos įkrovos lygis (%, neprivaloma)",
+          "battery_capacity_entity": "Baterijos talpa iš objekto (neprivaloma)",
+          "battery_min_soc_entity": "Baterijos rezervas iš objekto (neprivaloma)",
+          "battery_max_soc_entity": "Didžiausias įkrovos lygis iš objekto (neprivaloma)",
+          "battery_charge_schedule": "Priverstinio įkrovimo valandos (tvarkaraštis, neprivaloma)",
+          "battery_discharge_schedule": "Priverstinio iškrovimo valandos (tvarkaraštis, neprivaloma)"
+        },
+        "data_description": {
+          "export_limit_kw": "Prognozė tada ribojama tuo, ką gali priimti namas, baterija ir tinklas, o nuostoliai rodomi atskirai. Naudojami jūsų energijos skydelio tinklo skaitikliai. Palikite tuščia, jei atidavimo niekas neriboja.",
+          "battery_charge_schedule": "Home Assistant sukurkite tvarkaraščio pagalbininką su pigiomis ar nemokamomis valandomis ir pasirinkite jį čia."
         }
       },
       "benchmark": {

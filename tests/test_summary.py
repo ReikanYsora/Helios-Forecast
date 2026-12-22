@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -158,6 +159,30 @@ def test_power_now_band_none_when_neither_bucket_has_one() -> None:
     s = summarize(pts, now=now, tz=_UTC, step_minutes=60)
     assert s.power_now_low_w is None
     assert s.power_now_high_w is None
+
+
+def test_a_day_has_a_low_and_a_high_narrower_than_the_sum_of_its_hours() -> None:
+    base = datetime(2026, 6, 21, tzinfo=_UTC)
+    points = [
+        ForecastPoint(t=base + timedelta(hours=h), pv_w=1000.0, pv_raw_w=1000.0, pv_p10=600.0, pv_p90=1200.0)
+        for h in range(10)
+    ]
+    day = summarize(points, now=base, tz=_UTC, step_minutes=60).days[0]
+    assert day.low_kwh is not None and day.high_kwh is not None
+    assert abs(day.low_kwh - 7.0) < 1e-9 and abs(day.high_kwh - 11.5) < 1e-9
+    # Too little of the day has a band to speak for it.
+    bare = [replace(p, pv_p10=None, pv_p90=None) for p in points[:2]] + points[2:]
+    assert summarize(bare, now=base, tz=_UTC, step_minutes=60).days[0].low_kwh is None
+
+
+def test_what_the_installation_has_no_room_for_is_counted() -> None:
+    base = datetime(2026, 6, 21, tzinfo=_UTC)
+    points = [
+        ForecastPoint(t=base + timedelta(hours=h), pv_w=1000.0, pv_raw_w=3000.0, pv_potential_w=2500.0)
+        for h in range(4)
+    ]
+    summary = summarize(points, now=base + timedelta(minutes=30), tz=_UTC, step_minutes=60)
+    assert (summary.days[0].energy_kwh, summary.days[0].lost_kwh, summary.power_lost_now_w) == (4.0, 6.0, 1500.0)
 
 
 if __name__ == "__main__":

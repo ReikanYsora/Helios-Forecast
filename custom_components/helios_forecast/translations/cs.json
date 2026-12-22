@@ -30,7 +30,7 @@
           "production_entity": "Kumulativní senzor energie (kWh), např. celková výroba střídače nebo elektroměru. Senzor výkonu (W) nebude fungovat: nemá dlouhodobé statistiky součtu, takže učení a index spolehlivosti by zůstaly vypnuté.",
           "battery_soc_entity": "Vyplňte kapacitu a tento senzor pro zapnutí projekce stavu nabití. Spotřeba domácnosti se přebírá z panelu Energie, zde není potřeba žádný senzor.",
           "curtailment_entity": "Zapnutý, dokud je střídač omezován z důvodu, který obloha nevysvětlí: plná baterie, nulový export, limit sítě. Označené hodiny se neučí jako nízká výroba. Bez něj se plná baterie stále rozpozná ze senzoru stavu nabití a limitu střídače.",
-          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Lze zadat i více hodnot v pravidelných rozestupech: 360 znamená jednu na stupeň."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Zeměpisná šířka pro tuto linii (volitelné)",
           "longitude": "Zeměpisná délka pro tuto linii (volitelné)",
           "add_another": "Přidat další linii panelů",
-          "horizon_profile": "Profil horizontu (volitelný, 24 úhlů elevace překážek oddělených čárkami)"
+          "horizon_profile": "Profil horizontu (volitelný, 24 úhlů elevace překážek oddělených čárkami)",
+          "in_series_with_previous": "Zapojena do série s předchozí řadou"
+        },
+        "data_description": {
+          "in_series_with_previous": "Obě řady tvoří jeden řetězec na jednom vstupu střídače: slaběji osvětlená pak brzdí druhou."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Upravit nastavení (poloha, střídač, senzor výroby, baterie, signál omezení)",
           "lines": "Upravit linie panelů",
+          "limits": "Omezení a podrobnosti baterie",
           "benchmark": "Zapojit se do komunitního srovnání"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Kumulativní senzor energie (kWh), např. celková výroba střídače nebo elektroměru. Senzor výkonu (W) nebude fungovat: nemá dlouhodobé statistiky součtu, takže učení a index spolehlivosti by zůstaly vypnuté.",
           "battery_soc_entity": "Vyplňte kapacitu a tento senzor pro zapnutí projekce stavu nabití. Spotřeba domácnosti se přebírá z panelu Energie, zde není potřeba žádný senzor.",
           "curtailment_entity": "Zapnutý, dokud je střídač omezován z důvodu, který obloha nevysvětlí: plná baterie, nulový export, limit sítě. Označené hodiny se neučí jako nízká výroba. Bez něj se plná baterie stále rozpozná ze senzoru stavu nabití a limitu střídače.",
-          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Lze zadat i více hodnot v pravidelných rozestupech: 360 znamená jednu na stupeň."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Zeměpisná délka pro tuto linii (volitelné)",
           "remove_this_line": "Odebrat tuto linii panelů",
           "add_another": "Přidat další linii panelů",
-          "horizon_profile": "Profil horizontu (volitelný, 24 úhlů elevace překážek oddělených čárkami)"
+          "horizon_profile": "Profil horizontu (volitelný, 24 úhlů elevace překážek oddělených čárkami)",
+          "in_series_with_previous": "Zapojena do série s předchozí řadou"
+        },
+        "data_description": {
+          "in_series_with_previous": "Obě řady tvoří jeden řetězec na jednom vstupu střídače: slaběji osvětlená pak brzdí druhou."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: omezení a podrobnosti baterie",
+        "description": "Pro instalace, které jsou omezovány, nebo jejichž nastavení baterie se mění. Pokud se vás to netýká, nechte vše prázdné.",
+        "data": {
+          "export_limit_kw": "Limit dodávky do sítě (kW, 0 = dodávka zakázána)",
+          "ac_limit_kw": "Limit AC výstupu střídače (kW, volitelné)",
+          "battery_max_soc": "Maximální stav nabití baterie (%, volitelné)",
+          "battery_capacity_entity": "Kapacita baterie z entity (volitelné)",
+          "battery_min_soc_entity": "Rezerva baterie z entity (volitelné)",
+          "battery_max_soc_entity": "Maximální stav nabití z entity (volitelné)",
+          "battery_charge_schedule": "Hodiny vynuceného nabíjení (rozvrh, volitelné)",
+          "battery_discharge_schedule": "Hodiny vynuceného vybíjení (rozvrh, volitelné)"
+        },
+        "data_description": {
+          "export_limit_kw": "Předpověď se pak omezí na to, co dokáže odebrat dům, baterie a síť, a ztráta se zobrazí zvlášť. Používá síťové elektroměry z vašeho panelu Energie. Nechte prázdné, pokud dodávku nic neomezuje.",
+          "battery_charge_schedule": "Vytvořte v Home Assistantu pomocníka Rozvrh s levnými nebo bezplatnými hodinami a vyberte ho zde."
         }
       },
       "benchmark": {

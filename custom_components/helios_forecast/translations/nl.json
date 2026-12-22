@@ -30,7 +30,7 @@
           "production_entity": "Een cumulatieve energiesensor (kWh), bijv. de totale productie van uw omvormer of energiemeter. Een vermogenssensor (W) werkt niet: die heeft geen langetermijn-somstatistieken, dus het leren en de betrouwbaarheidsindex blijven uit.",
           "battery_soc_entity": "Vul de capaciteit en deze sensor in om de laadtoestandsprojectie in te schakelen. Het huisverbruik komt uit je Energie-dashboard, hier is geen sensor nodig.",
           "curtailment_entity": "Aan zolang uw omvormer wordt afgeknepen om een reden die de lucht niet verklaart: volle accu, nul-injectie, netlimiet. De uren die het markeert worden niet als lage productie geleerd. Zonder dit signaal wordt een volle accu nog steeds herkend via de laadtoestandsensor en de omvormerlimiet.",
-          "horizon_profile": "Fysiek 360° schaduwprofiel voor de horizon als 24 obstakelhoeken in graden (0 tot 90), met de klok mee bemonsterd met intervallen van 15° azimut vanaf het noorden (0°): 1e waarde op 0° (Noord), 7e op 90° (Oost), 13e op 180° (Zuid), 19e op 270° (West). Voer in als door komma's gescheiden waarden (bijv. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fysiek 360° schaduwprofiel voor de horizon als 24 obstakelhoeken in graden (0 tot 90), met de klok mee bemonsterd met intervallen van 15° azimut vanaf het noorden (0°): 1e waarde op 0° (Noord), 7e op 90° (Oost), 13e op 180° (Zuid), 19e op 270° (West). Voer in als door komma's gescheiden waarden (bijv. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Meer waarden mogen ook, gelijkmatig verdeeld: 360 betekent één per graad."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Breedtegraad voor deze lijn (optioneel)",
           "longitude": "Lengtegraad voor deze lijn (optioneel)",
           "add_another": "Nog een paneellijn toevoegen",
-          "horizon_profile": "Horizonprofiel (optioneel, 24 door komma's gescheiden obstakelhoeken)"
+          "horizon_profile": "Horizonprofiel (optioneel, 24 door komma's gescheiden obstakelhoeken)",
+          "in_series_with_previous": "In serie met de vorige lijn"
+        },
+        "data_description": {
+          "in_series_with_previous": "De twee lijnen vormen één string op één ingang van de omvormer: de minst belichte remt dan de andere."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Instellingen bewerken (locatie, omvormer, productiesensor, accu, beperkingssignaal)",
           "lines": "Paneellijnen bewerken",
+          "limits": "Limieten en batterijdetails",
           "benchmark": "Deelnemen aan de gemeenschapsbenchmark"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Een cumulatieve energiesensor (kWh), bijv. de totale productie van uw omvormer of energiemeter. Een vermogenssensor (W) werkt niet: die heeft geen langetermijn-somstatistieken, dus het leren en de betrouwbaarheidsindex blijven uit.",
           "battery_soc_entity": "Vul de capaciteit en deze sensor in om de laadtoestandsprojectie in te schakelen. Het huisverbruik komt uit je Energie-dashboard, hier is geen sensor nodig.",
           "curtailment_entity": "Aan zolang uw omvormer wordt afgeknepen om een reden die de lucht niet verklaart: volle accu, nul-injectie, netlimiet. De uren die het markeert worden niet als lage productie geleerd. Zonder dit signaal wordt een volle accu nog steeds herkend via de laadtoestandsensor en de omvormerlimiet.",
-          "horizon_profile": "Fysiek 360° schaduwprofiel voor de horizon als 24 obstakelhoeken in graden (0 tot 90), met de klok mee bemonsterd met intervallen van 15° azimut vanaf het noorden (0°): 1e waarde op 0° (Noord), 7e op 90° (Oost), 13e op 180° (Zuid), 19e op 270° (West). Voer in als door komma's gescheiden waarden (bijv. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fysiek 360° schaduwprofiel voor de horizon als 24 obstakelhoeken in graden (0 tot 90), met de klok mee bemonsterd met intervallen van 15° azimut vanaf het noorden (0°): 1e waarde op 0° (Noord), 7e op 90° (Oost), 13e op 180° (Zuid), 19e op 270° (West). Voer in als door komma's gescheiden waarden (bijv. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Meer waarden mogen ook, gelijkmatig verdeeld: 360 betekent één per graad."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Lengtegraad voor deze lijn (optioneel)",
           "remove_this_line": "Deze paneellijn verwijderen",
           "add_another": "Nog een paneellijn toevoegen",
-          "horizon_profile": "Horizonprofiel (optioneel, 24 door komma's gescheiden obstakelhoeken)"
+          "horizon_profile": "Horizonprofiel (optioneel, 24 door komma's gescheiden obstakelhoeken)",
+          "in_series_with_previous": "In serie met de vorige lijn"
+        },
+        "data_description": {
+          "in_series_with_previous": "De twee lijnen vormen één string op één ingang van de omvormer: de minst belichte remt dan de andere."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: limieten en batterijdetails",
+        "description": "Voor installaties die worden begrensd, of waarvan de batterij-instellingen veranderen. Laat alles leeg als dit niet voor jou geldt.",
+        "data": {
+          "export_limit_kw": "Teruglevergrens (kW, 0 = geen teruglevering toegestaan)",
+          "ac_limit_kw": "AC-uitgangslimiet van de omvormer (kW, optioneel)",
+          "battery_max_soc": "Maximale laadtoestand van de batterij (%, optioneel)",
+          "battery_capacity_entity": "Batterijcapaciteit, uit een entiteit (optioneel)",
+          "battery_min_soc_entity": "Batterijreserve, uit een entiteit (optioneel)",
+          "battery_max_soc_entity": "Maximale laadtoestand, uit een entiteit (optioneel)",
+          "battery_charge_schedule": "Uren met geforceerd laden (schema, optioneel)",
+          "battery_discharge_schedule": "Uren met geforceerd ontladen (schema, optioneel)"
+        },
+        "data_description": {
+          "export_limit_kw": "De prognose wordt dan begrensd tot wat huis, batterij en net kunnen opnemen, en het verlies wordt apart getoond. Dit gebruikt de netmeters van je Energie-dashboard. Laat leeg als niets je teruglevering begrenst.",
+          "battery_charge_schedule": "Maak in Home Assistant een schema-helper met je goedkope of gratis uren en kies die hier."
         }
       },
       "benchmark": {

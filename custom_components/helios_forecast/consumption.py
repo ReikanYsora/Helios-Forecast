@@ -30,6 +30,9 @@ class ConsumptionSources:
     -1 subtracts (grid exported, battery charged)."""
 
     signed: Dict[str, int]
+    # Among them, the grid meters: what was bought, and what was sold.
+    grid_import: List[str] = field(default_factory=list)
+    grid_export: List[str] = field(default_factory=list)
 
 
 def _add(signed: Dict[str, int], stat_id: Optional[str], sign: int) -> None:
@@ -45,6 +48,8 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
     simply drop out.
     """
     signed: Dict[str, int] = {}
+    bought: List[str] = []
+    sold: List[str] = []
     for src in (prefs or {}).get("energy_sources") or []:
         source_type = src.get("type")
         if source_type == "solar":
@@ -63,7 +68,9 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
                 _add(signed, flow.get("stat_energy_from"), +1)  # import
             for flow in src.get("flow_to") or []:
                 _add(signed, flow.get("stat_energy_to"), -1)  # export
-    return ConsumptionSources(signed=signed)
+            bought += [src.get("stat_energy_from"), *(f.get("stat_energy_from") for f in src.get("flow_from") or [])]
+            sold += [src.get("stat_energy_to"), *(f.get("stat_energy_to") for f in src.get("flow_to") or [])]
+    return ConsumptionSources(signed=signed, grid_import=[i for i in bought if i], grid_export=[i for i in sold if i])
 
 
 @dataclass(frozen=True)

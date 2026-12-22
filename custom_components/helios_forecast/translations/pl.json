@@ -30,7 +30,7 @@
           "production_entity": "Skumulowany czujnik energii (kWh), np. całkowita produkcja falownika lub licznika. Czujnik mocy (W) nie zadziała: nie ma długoterminowych statystyk sumy, więc uczenie i wskaźnik wiarygodności pozostałyby wyłączone.",
           "battery_soc_entity": "Wypełnij pojemność i ten czujnik, aby włączyć prognozę stanu naładowania. Zużycie domu jest pobierane z panelu Energia, tutaj nie jest potrzebny żaden czujnik.",
           "curtailment_entity": "Włączony, gdy falownik jest ograniczany z powodu, którego niebo nie tłumaczy: pełny akumulator, zerowy eksport, limit sieci. Oznaczone godziny nie są uczone jako niska produkcja. Bez niego pełny akumulator jest nadal wykrywany z czujnika stanu naładowania i limitu falownika.",
-          "horizon_profile": "Fizyczny profil cieniowania horyzontu 360° jako 24 kąty elewacji przeszkód w stopniach (0 do 90), próbkowane zgodnie z ruchem wskazówek zegara w odstępach azymutu co 15° od północy (0°): 1. wartość przy 0° (Północ), 7. przy 90° (Wschód), 13. przy 180° (Południe), 19. przy 270° (Zachód). Wprowadź jako wartości rozdzielone przecinkami (np. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizyczny profil cieniowania horyzontu 360° jako 24 kąty elewacji przeszkód w stopniach (0 do 90), próbkowane zgodnie z ruchem wskazówek zegara w odstępach azymutu co 15° od północy (0°): 1. wartość przy 0° (Północ), 7. przy 90° (Wschód), 13. przy 180° (Południe), 19. przy 270° (Zachód). Wprowadź jako wartości rozdzielone przecinkami (np. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Można podać więcej wartości w równych odstępach: 360 oznacza jedną na stopień."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Szerokość geograficzna dla tej linii (opcjonalnie)",
           "longitude": "Długość geograficzna dla tej linii (opcjonalnie)",
           "add_another": "Dodaj kolejną linię paneli",
-          "horizon_profile": "Profil horyzontu (opcjonalny, 24 kąty elewacji przeszkód rozdzielone przecinkami)"
+          "horizon_profile": "Profil horyzontu (opcjonalny, 24 kąty elewacji przeszkód rozdzielone przecinkami)",
+          "in_series_with_previous": "Połączona szeregowo z poprzednią linią"
+        },
+        "data_description": {
+          "in_series_with_previous": "Obie linie tworzą jeden łańcuch na jednym wejściu falownika: słabiej oświetlona ogranicza wtedy drugą."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Edytuj ustawienia (lokalizacja, falownik, czujnik produkcji, akumulator, sygnał ograniczenia)",
           "lines": "Edytuj linie paneli",
+          "limits": "Ograniczenia i szczegóły baterii",
           "benchmark": "Dołącz do testu społecznościowego"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Skumulowany czujnik energii (kWh), np. całkowita produkcja falownika lub licznika. Czujnik mocy (W) nie zadziała: nie ma długoterminowych statystyk sumy, więc uczenie i wskaźnik wiarygodności pozostałyby wyłączone.",
           "battery_soc_entity": "Wypełnij pojemność i ten czujnik, aby włączyć prognozę stanu naładowania. Zużycie domu jest pobierane z panelu Energia, tutaj nie jest potrzebny żaden czujnik.",
           "curtailment_entity": "Włączony, gdy falownik jest ograniczany z powodu, którego niebo nie tłumaczy: pełny akumulator, zerowy eksport, limit sieci. Oznaczone godziny nie są uczone jako niska produkcja. Bez niego pełny akumulator jest nadal wykrywany z czujnika stanu naładowania i limitu falownika.",
-          "horizon_profile": "Fizyczny profil cieniowania horyzontu 360° jako 24 kąty elewacji przeszkód w stopniach (0 do 90), próbkowane zgodnie z ruchem wskazówek zegara w odstępach azymutu co 15° od północy (0°): 1. wartość przy 0° (Północ), 7. przy 90° (Wschód), 13. przy 180° (Południe), 19. przy 270° (Zachód). Wprowadź jako wartości rozdzielone przecinkami (np. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizyczny profil cieniowania horyzontu 360° jako 24 kąty elewacji przeszkód w stopniach (0 do 90), próbkowane zgodnie z ruchem wskazówek zegara w odstępach azymutu co 15° od północy (0°): 1. wartość przy 0° (Północ), 7. przy 90° (Wschód), 13. przy 180° (Południe), 19. przy 270° (Zachód). Wprowadź jako wartości rozdzielone przecinkami (np. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Można podać więcej wartości w równych odstępach: 360 oznacza jedną na stopień."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Długość geograficzna dla tej linii (opcjonalnie)",
           "remove_this_line": "Usuń tę linię paneli",
           "add_another": "Dodaj kolejną linię paneli",
-          "horizon_profile": "Profil horyzontu (opcjonalny, 24 kąty elewacji przeszkód rozdzielone przecinkami)"
+          "horizon_profile": "Profil horyzontu (opcjonalny, 24 kąty elewacji przeszkód rozdzielone przecinkami)",
+          "in_series_with_previous": "Połączona szeregowo z poprzednią linią"
+        },
+        "data_description": {
+          "in_series_with_previous": "Obie linie tworzą jeden łańcuch na jednym wejściu falownika: słabiej oświetlona ogranicza wtedy drugą."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: ograniczenia i szczegóły baterii",
+        "description": "Dla instalacji, które są ograniczane, lub gdy ustawienia baterii się zmieniają. Jeśli Cię to nie dotyczy, zostaw wszystko puste.",
+        "data": {
+          "export_limit_kw": "Limit oddawania do sieci (kW, 0 = oddawanie zabronione)",
+          "ac_limit_kw": "Limit wyjścia AC falownika (kW, opcjonalnie)",
+          "battery_max_soc": "Maksymalny stan naładowania baterii (%, opcjonalnie)",
+          "battery_capacity_entity": "Pojemność baterii z encji (opcjonalnie)",
+          "battery_min_soc_entity": "Rezerwa baterii z encji (opcjonalnie)",
+          "battery_max_soc_entity": "Maksymalny stan naładowania z encji (opcjonalnie)",
+          "battery_charge_schedule": "Godziny wymuszonego ładowania (harmonogram, opcjonalnie)",
+          "battery_discharge_schedule": "Godziny wymuszonego rozładowania (harmonogram, opcjonalnie)"
+        },
+        "data_description": {
+          "export_limit_kw": "Prognoza jest wtedy ograniczona do tego, co mogą przyjąć dom, bateria i sieć, a strata jest pokazana osobno. Korzysta z liczników sieci z Twojego panelu Energia. Zostaw puste, jeśli nic nie ogranicza oddawania.",
+          "battery_charge_schedule": "Utwórz w Home Assistant pomocnika „Harmonogram” z tanimi lub darmowymi godzinami i wybierz go tutaj."
         }
       },
       "benchmark": {

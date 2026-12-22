@@ -1,7 +1,6 @@
 """Tests for the 360-degree soft horizon shading physics engine."""
 
 import math
-from typing import List
 
 from custom_components.helios_forecast.solar.horizon import (
     HORIZON_SECTORS,
@@ -21,8 +20,8 @@ def test_default_horizon_profile() -> None:
 def test_interpolate_horizon_elevation_boundaries() -> None:
     # 24 sectors, 15 deg per sector. Index 0 = 0 deg, index 6 = 90 deg, index 12 = 180 deg.
     profile = [0.0] * HORIZON_SECTORS
-    profile[0] = 10.0   # 0 deg
-    profile[6] = 20.0   # 90 deg
+    profile[0] = 10.0  # 0 deg
+    profile[6] = 20.0  # 90 deg
     profile[12] = 30.0  # 180 deg
 
     assert interpolate_horizon_elevation(0.0, profile) == 10.0
@@ -88,8 +87,31 @@ def test_parse_horizon_profile() -> None:
     assert parsed_invalid[0] == 0.0
     assert parsed_invalid[1] == 90.0
 
-    # Truncation check (more than 24 entries)
-    long_list = [5.0] * 30
-    parsed_long = parse_horizon_profile(long_list)
-    assert len(parsed_long) == HORIZON_SECTORS
-    assert all(h == 5.0 for h in parsed_long)
+    # A finer profile, from a terrain model, keeps every value.
+    assert parse_horizon_profile([5.0] * 360) == [5.0] * 360
+    assert parse_horizon_profile("[" + ", ".join(["1.5"] * 72) + "]") == [1.5] * 72
+    # What does not read keeps its place, so the rest of the horizon does not turn.
+    assert parse_horizon_profile("10, oops, 30")[:3] == [10.0, 0.0, 30.0]
+    assert parse_horizon_profile("") == parse_horizon_profile(None) == default_horizon_profile()
+
+
+def test_one_value_per_degree_is_read_where_it_stands() -> None:
+    profile = [0.0] * 360
+    profile[233] = 15.5
+    assert interpolate_horizon_elevation(233.0, profile) == 15.5
+    assert math.isclose(interpolate_horizon_elevation(233.5, profile), 7.75)
+    assert interpolate_horizon_elevation(240.0, profile) == 0.0
+
+
+def test_a_hill_shades_a_flat_panel_too() -> None:
+    from datetime import datetime, timezone
+
+    from custom_components.helios_forecast.solar.irradiance import PanelOrientation, PvContext, compute_pv_power
+
+    moment = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+    sky = PvContext(ghi_wm2=300.0, direct_wm2=200.0, diffuse_wm2=100.0)
+    free, hidden = (
+        compute_pv_power(moment, 48.0, 0.0, 0.0, PanelOrientation(0.0, 180.0, horizon_profile=[h] * 24), sky)
+        for h in (0.0, 60.0)
+    )
+    assert math.isclose(hidden / free, 1 / 3, rel_tol=0.01)  # the diffuse part is all that is left

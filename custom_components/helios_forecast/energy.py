@@ -2,7 +2,8 @@
 
 The energy component calls ``async_get_solar_forecast`` on the integration that
 owns the config entry selected as the dashboard's solar forecast source, so our
-hourly wh_hours lands in Home Assistant's official Energy view.
+hourly wh_hours lands in Home Assistant's official Energy view, the days gone by
+included: what was forecast then, next to what was made.
 """
 
 from __future__ import annotations
@@ -19,4 +20,4 @@ async def async_get_solar_forecast(hass: HomeAssistant, config_entry_id: str) ->
     coordinator = hass.data.get(DOMAIN, {}).get(config_entry_id)
     if coordinator is None or coordinator.data is None:
         return None
-    return {"wh_hours": dict(coordinator.data.summary.wh_hours)}
+    return {"wh_hours": coordinator.wh_hours_with_past()}

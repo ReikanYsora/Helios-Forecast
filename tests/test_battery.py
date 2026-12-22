@@ -13,8 +13,8 @@ sys.path.insert(0, str(_REPO_ROOT))
 
 import pytest  # noqa: E402
 
-from custom_components.helios_forecast.battery import BatterySocPoint, project_battery_soc, soc_extreme  # noqa: E402
-from custom_components.helios_forecast.config import INF, BatteryConfig  # noqa: E402
+from custom_components.helios_forecast.battery import BatterySocPoint, project_battery_soc, soc_extreme, walk  # noqa: E402
+from custom_components.helios_forecast.config import INF, BatteryConfig, GridLimits  # noqa: E402
 from custom_components.helios_forecast.consumption import ConsumptionProfile  # noqa: E402
 from custom_components.helios_forecast.forecast import ForecastPoint  # noqa: E402
 
@@ -222,3 +222,81 @@ def test_the_time_of_the_highest_level_does_not_change_day_at_every_refresh() ->
         assert soc_extreme(points, "min") == (20.0, noon + timedelta(hours=12))
     # A level that is really higher tomorrow is still tomorrow's.
     assert soc_extreme([BatterySocPoint(noon, 70.0), BatterySocPoint(tomorrow, 90.0)], "max") == (90.0, tomorrow)
+
+
+# --- the highest level, programmed windows, and the room for production ------------------------------
+
+
+def test_a_battery_told_to_stop_at_80_percent_stops_there() -> None:
+    soc = _project([8000.0] * 8, load_w=0.0, max_soc_frac=0.8)
+    assert max(p.soc for p in soc) == soc[-1].soc == 80.0
+
+
+def test_a_level_above_the_highest_one_holds_and_is_not_thrown_away() -> None:
+    points = _points([5000.0] * 4)
+    soc = project_battery_soc(_config(max_soc_frac=0.8), 0.95, points, _flat_load(0.0), now=_NOW, tz=_UTC)
+    assert [p.soc for p in soc] == [95.0] * 4
+
+
+def test_a_free_tariff_charges_whatever_the_sun_does() -> None:
+    """Three free hours at midday, at the charge power configured (#65)."""
+
+    def free(local: datetime) -> bool:
+        return 12 <= local.hour < 15
+
+    soc = project_battery_soc(
+        _config(max_charge_w=1000.0, efficiency=1.0),
+        0.2,
+        _points([0.0] * 16),
+        _flat_load(400.0),
+        now=_NOW,
+        tz=_UTC,
+        charging=free,
+    )
+    assert soc[11].soc == 50.0  # 20 % and three hours at 1 kW, the house on the grid meanwhile
+    assert soc[15].soc == 46.0  # then the house again
+
+
+def test_a_programmed_charge_without_a_power_limit_takes_two_hours() -> None:
+    soc = project_battery_soc(
+        _config(efficiency=1.0), 0.0, _points([0.0] * 9), _flat_load(0.0), now=_NOW, tz=_UTC, charging=lambda _t: True
+    )
+    assert [soc[3].soc, soc[7].soc, soc[8].soc] == [50.0, 100.0, 100.0]
+
+
+def test_a_forced_discharge_stops_at_the_reserve() -> None:
+    soc = project_battery_soc(
+        _config(min_soc_frac=0.1, max_discharge_w=4000.0, efficiency=1.0),
+        0.5,
+        _points([0.0] * 8),
+        _flat_load(0.0),
+        now=_NOW,
+        tz=_UTC,
+        discharging=lambda _t: True,
+    )
+    assert [soc[0].soc, soc[-1].soc] == [40.0, 10.0]
+
+
+def _rooms(pv: list[float], load: float, limits: GridLimits, start: float = 0.5, **cfg) -> list[float]:
+    config = _config(efficiency=1.0, **cfg) if cfg.pop("battery", True) else None
+    steps = walk(config, start, _points(pv), _flat_load(load), now=_NOW, tz=_UTC, horizon_hours=24, limits=limits)
+    return [step.room_w for step in steps]
+
+
+def test_the_room_closes_when_the_battery_is_full() -> None:
+    """Zero export: the sun has the battery to go to until it is full, then only the house."""
+    rooms = _rooms([4000.0] * 6, 1000.0, GridLimits(export_w=0.0), start=0.85, max_charge_w=3000.0)
+    assert rooms[0] == 4000.0 and rooms[1] == 4000.0
+    assert rooms[2:] == [1000.0] * 4
+
+
+def test_the_room_without_a_battery_is_the_house_and_the_grid() -> None:
+    assert _rooms([5000.0], 600.0, GridLimits(export_w=0.0), battery=False) == [600.0]
+    assert _rooms([5000.0], 600.0, GridLimits(export_w=2000.0), battery=False) == [2600.0]
+
+
+def test_behind_an_ac_limit_the_battery_takes_what_the_inverter_cannot_pass() -> None:
+    """The 3.6 kW of panels on 1.2 kW of AC that opened #46."""
+    rooms = _rooms([3600.0] * 3, 2000.0, GridLimits(ac_w=1200.0), start=0.94)
+    assert rooms[0] == 1200.0 + 2400.0  # 600 Wh left, over a quarter of an hour
+    assert rooms[1:] == [1200.0, 1200.0]

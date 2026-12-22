@@ -25,15 +25,9 @@ async def test_coordinator_with_no_data_yet_returns_none(hass) -> None:
     assert await async_get_solar_forecast(hass, "entry_1") is None
 
 
-async def test_returns_wh_hours_from_the_summary(hass) -> None:
-    wh_hours = {"2026-06-12T10:00:00+00:00": 1234.0, "2026-06-12T11:00:00+00:00": 2000.0}
-    summary = SimpleNamespace(wh_hours=wh_hours)
-    coordinator = SimpleNamespace(data=SimpleNamespace(summary=summary))
+async def test_returns_the_hours_of_the_coordinator_past_included(hass) -> None:
+    wh_hours = {"2026-06-11T10:00:00+00:00": 900.0, "2026-06-12T10:00:00+00:00": 1234.0}
+    coordinator = SimpleNamespace(data=object(), wh_hours_with_past=lambda: dict(wh_hours))
     hass.data[DOMAIN] = {"entry_1": coordinator}
 
-    result = await async_get_solar_forecast(hass, "entry_1")
-
-    assert result == {"wh_hours": wh_hours}
-    # A defensive copy: mutating the result must not reach back into the summary.
-    result["wh_hours"]["new"] = 1.0
-    assert "new" not in wh_hours
+    assert await async_get_solar_forecast(hass, "entry_1") == {"wh_hours": wh_hours}

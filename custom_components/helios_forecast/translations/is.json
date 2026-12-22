@@ -30,7 +30,7 @@
           "production_entity": "Uppsafnaður orkuskynjari (kWh), t.d. heildarframleiðsla áriðils eða orkumælis. Aflskynjari (W) virkar ekki: hann hefur enga langtímasummutölfræði, svo lærdómurinn og áreiðanleikavísitalan yrðu áfram óvirk.",
           "battery_soc_entity": "Fylltu út getuna og þennan skynjara til að kveikja á spá um hleðslustöðu. Heimilisnotkunin er tekin af Orku-stjórnborðinu þínu, svo ekki þarf skynjara hér.",
           "curtailment_entity": "Kveikt á meðan áriðillinn er skertur af ástæðu sem himinninn skýrir ekki: full rafhlaða, engin útflutningur, netmörk. Merktu tímarnir eru ekki lærðir sem lág framleiðsla. Án þess greinist full rafhlaða samt út frá hleðslustöðuskynjara og hámarki áriðilsins.",
-          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fleiri gildi eru leyfð, með jöfnu millibili: 360 þýðir eitt á hverja gráðu."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Breiddargráða fyrir þessa línu (valfrjálst)",
           "longitude": "Lengdargráða fyrir þessa línu (valfrjálst)",
           "add_another": "Bæta við annarri spjaldalínu",
-          "horizon_profile": "Sjóndeildarhringssnið (valfrjálst, 24 kommu-aðskilin fyrirstöðuhornaáhorf)"
+          "horizon_profile": "Sjóndeildarhringssnið (valfrjálst, 24 kommu-aðskilin fyrirstöðuhornaáhorf)",
+          "in_series_with_previous": "Raðtengd við línuna á undan"
+        },
+        "data_description": {
+          "in_series_with_previous": "Línurnar tvær mynda einn streng á einu inntaki áriðils: sú sem fær minna ljós heldur þá aftur af hinni."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Breyta stillingum (staðsetning, áriðill, framleiðsluskynjari, rafhlaða, skerðingarmerki)",
           "lines": "Breyta spjaldalínum",
+          "limits": "Takmarkanir og nánar um rafhlöðu",
           "benchmark": "Taka þátt í samanburði samfélagsins"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Uppsafnaður orkuskynjari (kWh), t.d. heildarframleiðsla áriðils eða orkumælis. Aflskynjari (W) virkar ekki: hann hefur enga langtímasummutölfræði, svo lærdómurinn og áreiðanleikavísitalan yrðu áfram óvirk.",
           "battery_soc_entity": "Fylltu út getuna og þennan skynjara til að kveikja á spá um hleðslustöðu. Heimilisnotkunin er tekin af Orku-stjórnborðinu þínu, svo ekki þarf skynjara hér.",
           "curtailment_entity": "Kveikt á meðan áriðillinn er skertur af ástæðu sem himinninn skýrir ekki: full rafhlaða, engin útflutningur, netmörk. Merktu tímarnir eru ekki lærðir sem lág framleiðsla. Án þess greinist full rafhlaða samt út frá hleðslustöðuskynjara og hámarki áriðilsins.",
-          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fleiri gildi eru leyfð, með jöfnu millibili: 360 þýðir eitt á hverja gráðu."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Lengdargráða fyrir þessa línu (valfrjálst)",
           "remove_this_line": "Fjarlægja þessa spjaldalínu",
           "add_another": "Bæta við annarri spjaldalínu",
-          "horizon_profile": "Sjóndeildarhringssnið (valfrjálst, 24 kommu-aðskilin fyrirstöðuhornaáhorf)"
+          "horizon_profile": "Sjóndeildarhringssnið (valfrjálst, 24 kommu-aðskilin fyrirstöðuhornaáhorf)",
+          "in_series_with_previous": "Raðtengd við línuna á undan"
+        },
+        "data_description": {
+          "in_series_with_previous": "Línurnar tvær mynda einn streng á einu inntaki áriðils: sú sem fær minna ljós heldur þá aftur af hinni."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: takmarkanir og nánar um rafhlöðu",
+        "description": "Fyrir kerfi sem eru takmörkuð, eða þar sem stillingar rafhlöðu breytast. Skildu allt eftir autt ef þetta á ekki við þig.",
+        "data": {
+          "export_limit_kw": "Hámarksútflutningur á net (kW, 0 = enginn útflutningur leyfður)",
+          "ac_limit_kw": "Hámarks AC-úttak áriðils (kW, valfrjálst)",
+          "battery_max_soc": "Hámarkshleðsla rafhlöðu (%, valfrjálst)",
+          "battery_capacity_entity": "Rýmd rafhlöðu, úr einingu (valfrjálst)",
+          "battery_min_soc_entity": "Varaforði rafhlöðu, úr einingu (valfrjálst)",
+          "battery_max_soc_entity": "Hámarkshleðsla, úr einingu (valfrjálst)",
+          "battery_charge_schedule": "Tímar þvingaðrar hleðslu (tímaáætlun, valfrjálst)",
+          "battery_discharge_schedule": "Tímar þvingaðrar afhleðslu (tímaáætlun, valfrjálst)"
+        },
+        "data_description": {
+          "export_limit_kw": "Spáin er þá takmörkuð við það sem húsið, rafhlaðan og netið geta tekið við og tapið er sýnt sér. Hún notar netmælana í Orkuyfirlitinu. Skildu eftir autt ef ekkert takmarkar útflutninginn.",
+          "battery_charge_schedule": "Búðu til tímaáætlun í Home Assistant með ódýru eða fríu tímunum þínum og veldu hana hér."
         }
       },
       "benchmark": {

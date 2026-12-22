@@ -38,6 +38,8 @@ class PvLayout:
     # total is clipped at the entry-level cap. When present, each array is clipped at its own cap BEFORE the arrays
     # are summed, for micro-inverter strings that saturate independently.
     caps: List[float] = field(default_factory=list)
+    # Per-array: wired in series with the array before it (#48). Empty = every array on its own tracker.
+    in_series: List[bool] = field(default_factory=list)
 
 
 def _finite(value: Optional[float]) -> bool:
@@ -85,6 +87,20 @@ def compute_pv_power_per_array(
         # own plane in compute_pv_power.
         out.append(compute_pv_power(moment, array_lat, array_lon, sample.cloud, orientation, base_ctx))
 
+    return _weakest_of_each_string(out, layout.in_series)
+
+
+def _weakest_of_each_string(pcts: List[float], in_series: List[bool]) -> List[float]:
+    """One current runs through a string, the one its least lit panels let by: arrays wired in series on two faces
+    of a roof all deliver what the weaker of them does, for their size, instead of each its own (#48)."""
+    if len(in_series) != len(pcts) or not any(in_series[1:]):
+        return pcts
+    out: List[float] = []
+    first = 0
+    for i in range(1, len(pcts) + 1):
+        if i == len(pcts) or not in_series[i]:
+            out += [min(pcts[first:i])] * (i - first)
+            first = i
     return out
 
 

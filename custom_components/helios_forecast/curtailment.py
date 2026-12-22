@@ -5,11 +5,13 @@ hour, it is a right-censored one: true production was at least what was measured
 a depressed ratio into the residual map's sky cells and the analog library, which then underestimate the
 days the battery is empty and nothing is clipped, on top of the cap the forecast already applies forward.
 
-Two signals mark an hour, either is enough:
+Any of these signals marks an hour:
   - the battery was full AND the measured average power sat at the configured inverter cap: both are
     already in the config (state of charge entity, inverter cap), so the common hybrid case needs nothing new;
   - an optional curtailment entity the user provides (binary sensor, input boolean or switch) was on for
-    at least half the hour: zero-export and grid-limited setups the integration cannot see by itself.
+    at least half the hour: zero-export and grid-limited setups the integration cannot see by itself;
+  - an export limit is configured and the grid meters of the Energy dashboard show the installation at it: exporting
+    as much as it may, or, where it may not export at all, buying next to nothing with nowhere left to put more.
 
 Pure, no Home Assistant imports.
 """
@@ -28,6 +30,12 @@ FULL_SOC_PCT = 98.0
 CAP_FRACTION = 0.92
 # The curtailment entity has to be on for at least this share of the hour.
 ON_FRACTION = 0.5
+# Hourly average export at or above this share of the export limit = the grid would not take more.
+EXPORT_FRACTION = 0.9
+# A zero-export controller keeps a trickle of import to stay on the safe side: under this, or this share of the
+# production, the house was running on the sun alone.
+TRICKLE_W = 50.0
+TRICKLE_FRACTION = 0.05
 
 
 def _on_share(start_ms: float, end_ms: float, intervals: Sequence[Tuple[float, float]]) -> float:
@@ -50,23 +58,36 @@ def flag_curtailed(
     soc_max_by_start_ms: Optional[Dict[float, float]] = None,
     cap_w: Optional[float] = None,
     on_intervals: Optional[Sequence[Tuple[float, float]]] = None,
+    full_soc_pct: float = FULL_SOC_PCT,
+    export_limit_w: Optional[float] = None,
+    export_kwh_by_start_ms: Optional[Dict[float, float]] = None,
+    import_kwh_by_start_ms: Optional[Dict[float, float]] = None,
+    has_battery: bool = False,
 ) -> List[ProductionBucket]:
     """The same buckets, `curtailed` set where either signal says the inverter was held back.
 
     `soc_max_by_start_ms` maps a bucket's start (epoch ms) to the hour's maximum state of charge (%);
     `cap_w` is the inverter cap in watts (None or non-finite = unknown, the battery signal is then
     unusable, a full battery under a heavy house load is not curtailment); `on_intervals` are the
-    curtailment entity's on periods."""
+    curtailment entity's on periods. `export_limit_w` with the hour's grid energy both ways adds the export
+    signal; an hour the meters do not cover is not marked."""
     cap = cap_w if (cap_w is not None and math.isfinite(cap_w) and cap_w > 0) else None
     out: List[ProductionBucket] = []
     for b in buckets:
         curtailed = False
-        if cap is not None and soc_max_by_start_ms:
-            soc_max = soc_max_by_start_ms.get(b.start_ms)
-            hours = (b.end_ms - b.start_ms) / 3_600_000.0
-            avg_w = b.kwh * 1000.0 / hours if hours > 0 else 0.0
-            if soc_max is not None and soc_max >= FULL_SOC_PCT and avg_w >= CAP_FRACTION * cap:
-                curtailed = True
+        hours = (b.end_ms - b.start_ms) / 3_600_000.0
+        avg_w = b.kwh * 1000.0 / hours if hours > 0 else 0.0
+        soc_max = soc_max_by_start_ms.get(b.start_ms) if soc_max_by_start_ms else None
+        full = soc_max is not None and soc_max >= full_soc_pct
+        if cap is not None and full and avg_w >= CAP_FRACTION * cap:
+            curtailed = True
+        if not curtailed and export_limit_w is not None and math.isfinite(export_limit_w) and hours > 0 and avg_w > 0:
+            if export_limit_w > 0:
+                exported = (export_kwh_by_start_ms or {}).get(b.start_ms)
+                curtailed = exported is not None and exported * 1000.0 / hours >= EXPORT_FRACTION * export_limit_w
+            elif full or not has_battery:
+                bought = (import_kwh_by_start_ms or {}).get(b.start_ms)
+                curtailed = bought is not None and bought * 1000.0 / hours <= max(TRICKLE_W, TRICKLE_FRACTION * avg_w)
         if not curtailed and on_intervals and _on_share(b.start_ms, b.end_ms, on_intervals) >= ON_FRACTION:
             curtailed = True
         out.append(replace(b, curtailed=True) if curtailed and not b.curtailed else b)

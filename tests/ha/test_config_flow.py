@@ -96,7 +96,7 @@ async def test_options_init_shows_menu(recorder_mock, hass: HomeAssistant, enabl
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] == FlowResultType.MENU
-    assert set(result["menu_options"]) == {"settings", "lines", "benchmark"}
+    assert set(result["menu_options"]) == {"settings", "lines", "limits", "benchmark"}
 
 
 async def test_options_settings_step_keeps_lines_untouched(
@@ -308,3 +308,24 @@ async def test_the_benchmark_step_joins_and_leaves_without_touching_anything_els
     await hass.config_entries.options.async_configure(result["flow_id"], {CONF_BENCHMARK_ENABLED: False})
     assert entry.data.get(CONF_BENCHMARK_ENABLED) is False
     assert entry.data[CONF_INVERTER_MAX_KW] == 5.0
+
+
+async def test_options_limits_and_settings_each_keep_the_other_s_fields(
+    recorder_mock, hass: HomeAssistant, enable_custom_integrations
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ARRAYS: [_LINE_A], CONF_INVERTER_MAX_KW: 5.0})
+    entry.add_to_hass(hass)
+
+    async def save(step: str, values: dict) -> None:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": step})
+        assert result["step_id"] == step
+        result = await hass.config_entries.options.async_configure(result["flow_id"], values)
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+
+    await save("limits", {"export_limit_kw": 0, "battery_max_soc": 80, "battery_charge_schedule": "schedule.free"})
+    assert entry.data[CONF_INVERTER_MAX_KW] == 5.0 and entry.data["export_limit_kw"] == 0
+    await save("settings", {"trend_anchor_hour": 6, "battery_min_soc": 10, "battery_efficiency": 90})
+    assert CONF_INVERTER_MAX_KW not in entry.data and entry.data["battery_charge_schedule"] == "schedule.free"
+    await save("limits", {})
+    assert "export_limit_kw" not in entry.data and entry.data[CONF_ARRAYS] == [_LINE_A]

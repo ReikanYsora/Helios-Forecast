@@ -30,7 +30,7 @@
           "production_entity": "Kumulativni senzor energije (kWh), npr. skupna proizvodnja razsmernika ali števca. Senzor moči (W) ne bo deloval: nima dolgoročne statistike vsote, zato bi učenje in indeks zanesljivosti ostala izklopljena.",
           "battery_soc_entity": "Izpolnite zmogljivost in ta senzor, da vklopite projekcijo stanja napolnjenosti. Poraba doma je vzeta z nadzorne plošče Energija, senzor tukaj ni potreben.",
           "curtailment_entity": "Vklopljen, dokler je razsmernik omejen iz razloga, ki ga nebo ne pojasni: polna baterija, ničelni izvoz, omejitev omrežja. Označene ure se ne učijo kot nizka proizvodnja. Brez njega se polna baterija še vedno zazna iz senzorja stanja napolnjenosti in omejitve razsmernika.",
-          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Dovoljenih je več vrednosti v enakih razmikih: 360 pomeni eno na stopinjo."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Zemljepisna širina za to linijo (izbirno)",
           "longitude": "Zemljepisna dolžina za to linijo (izbirno)",
           "add_another": "Dodaj še eno vrsto panelov",
-          "horizon_profile": "Profil obzorja (neobvezno, 24 kotov dviga ovir, ločenih z vejicami)"
+          "horizon_profile": "Profil obzorja (neobvezno, 24 kotov dviga ovir, ločenih z vejicami)",
+          "in_series_with_previous": "Vezana zaporedno s prejšnjo vrsto"
+        },
+        "data_description": {
+          "in_series_with_previous": "Vrsti tvorita en niz na enem vhodu razsmernika: slabše osvetljena takrat zavira drugo."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Uredi nastavitve (lokacija, razsmernik, senzor proizvodnje, baterija, signal omejitve)",
           "lines": "Uredi vrste panelov",
+          "limits": "Omejitve in podrobnosti baterije",
           "benchmark": "Sodeluj v primerjavi skupnosti"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Kumulativni senzor energije (kWh), npr. skupna proizvodnja razsmernika ali števca. Senzor moči (W) ne bo deloval: nima dolgoročne statistike vsote, zato bi učenje in indeks zanesljivosti ostala izklopljena.",
           "battery_soc_entity": "Izpolnite zmogljivost in ta senzor, da vklopite projekcijo stanja napolnjenosti. Poraba doma je vzeta z nadzorne plošče Energija, senzor tukaj ni potreben.",
           "curtailment_entity": "Vklopljen, dokler je razsmernik omejen iz razloga, ki ga nebo ne pojasni: polna baterija, ničelni izvoz, omejitev omrežja. Označene ure se ne učijo kot nizka proizvodnja. Brez njega se polna baterija še vedno zazna iz senzorja stanja napolnjenosti in omejitve razsmernika.",
-          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Dovoljenih je več vrednosti v enakih razmikih: 360 pomeni eno na stopinjo."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Zemljepisna dolžina za to linijo (izbirno)",
           "remove_this_line": "Odstrani to vrsto panelov",
           "add_another": "Dodaj še eno vrsto panelov",
-          "horizon_profile": "Profil obzorja (neobvezno, 24 kotov dviga ovir, ločenih z vejicami)"
+          "horizon_profile": "Profil obzorja (neobvezno, 24 kotov dviga ovir, ločenih z vejicami)",
+          "in_series_with_previous": "Vezana zaporedno s prejšnjo vrsto"
+        },
+        "data_description": {
+          "in_series_with_previous": "Vrsti tvorita en niz na enem vhodu razsmernika: slabše osvetljena takrat zavira drugo."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: omejitve in podrobnosti baterije",
+        "description": "Za sisteme, ki so omejeni, ali katerih nastavitve baterije se spreminjajo. Če to ne velja za vas, pustite vse prazno.",
+        "data": {
+          "export_limit_kw": "Omejitev oddaje v omrežje (kW, 0 = oddaja ni dovoljena)",
+          "ac_limit_kw": "Omejitev AC izhoda razsmernika (kW, neobvezno)",
+          "battery_max_soc": "Najvišja napolnjenost baterije (%, neobvezno)",
+          "battery_capacity_entity": "Kapaciteta baterije iz entitete (neobvezno)",
+          "battery_min_soc_entity": "Rezerva baterije iz entitete (neobvezno)",
+          "battery_max_soc_entity": "Najvišja napolnjenost iz entitete (neobvezno)",
+          "battery_charge_schedule": "Ure prisilnega polnjenja (urnik, neobvezno)",
+          "battery_discharge_schedule": "Ure prisilnega praznjenja (urnik, neobvezno)"
+        },
+        "data_description": {
+          "export_limit_kw": "Napoved se takrat omeji na to, kar lahko sprejmejo hiša, baterija in omrežje, izguba pa je prikazana posebej. Uporablja omrežne števce iz nadzorne plošče Energija. Pustite prazno, če oddaje nič ne omejuje.",
+          "battery_charge_schedule": "V Home Assistantu ustvarite pomočnika Urnik s poceni ali brezplačnimi urami in ga izberite tukaj."
         }
       },
       "benchmark": {

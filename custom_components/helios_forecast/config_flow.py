@@ -22,16 +22,25 @@ from homeassistant.helpers import selector
 
 from .config import (
     BENCHMARK_KEYS,
+    CONF_AC_LIMIT_KW,
     CONF_AZIMUTH,
+    CONF_BATTERY_CAPACITY_ENTITY,
     CONF_BATTERY_CAPACITY_KWH,
+    CONF_BATTERY_CHARGE_SCHEDULE,
+    CONF_BATTERY_DISCHARGE_SCHEDULE,
     CONF_BATTERY_EFFICIENCY,
     CONF_BATTERY_MAX_CHARGE_KW,
     CONF_BATTERY_MAX_DISCHARGE_KW,
+    CONF_BATTERY_MAX_SOC,
+    CONF_BATTERY_MAX_SOC_ENTITY,
     CONF_BATTERY_MIN_SOC,
+    CONF_BATTERY_MIN_SOC_ENTITY,
     CONF_BATTERY_SOC_ENTITY,
     CONF_BENCHMARK_ENABLED,
     CONF_CURTAILMENT_ENTITY,
+    CONF_EXPORT_LIMIT_KW,
     CONF_HORIZON_PROFILE,
+    CONF_IN_SERIES,
     CONF_INVERTER_MAX_KW,
     CONF_KWP,
     CONF_LATITUDE,
@@ -44,6 +53,7 @@ from .config import (
     DEFAULT_BATTERY_EFFICIENCY,
     DEFAULT_BATTERY_MIN_SOC,
     DEFAULT_TREND_ANCHOR_HOUR,
+    LIMIT_KEYS,
     TRACKER_NONE,
     lines_from_config,
     location_from_config,
@@ -51,7 +61,6 @@ from .config import (
     split_line,
     split_settings,
 )
-from .solar.horizon import parse_horizon_profile
 from .const import DOMAIN
 
 _DEFAULT_NAME = "Helios Forecast"
@@ -105,6 +114,11 @@ _PERCENT = selector.NumberSelector(
 )
 
 
+# A battery value an entity gives: a sensor of the battery, or a helper the owner turns by hand.
+_VALUE_ENTITY = selector.EntitySelector(selector.EntitySelectorConfig(domain=["sensor", "number", "input_number"]))
+_SCHEDULE = selector.EntitySelector(selector.EntitySelectorConfig(domain="schedule"))
+
+
 def _optional(fields: dict[Any, Any], key: str, sel: Any, suggested_value: Any) -> None:
     """Add one optional field to ``fields``, pre-filled with ``suggested_value`` when given."""
     fields[vol.Optional(key, description={"suggested_value": suggested_value})] = sel
@@ -118,11 +132,13 @@ def _line_fields(
     with_add_another: bool,
     add_another_default: bool = False,
     allow_remove: bool = False,
+    follows_another: bool = False,
 ) -> dict[Any, Any]:
     """One panel line's geometry fields, pre-filled from ``arr`` when editing.
 
     ``with_add_another`` appends the "add another line" toggle; ``allow_remove`` (options
-    flow, when the entry has more than one line) appends a "remove this line" toggle.
+    flow, when the entry has more than one line) appends a "remove this line" toggle;
+    ``follows_another`` offers to wire this line in series with the one before it.
     """
     arr = arr or {}
     fields: dict[Any, Any] = {
@@ -150,6 +166,8 @@ def _line_fields(
         else existing_horizon
     )
     _optional(fields, CONF_HORIZON_PROFILE, _HORIZON, horizon_str)
+    if follows_another:
+        fields[vol.Optional(CONF_IN_SERIES, default=bool(arr.get(CONF_IN_SERIES)))] = _BOOL
     if allow_remove:
         fields[vol.Optional(_REMOVE, default=False)] = _BOOL
     if with_add_another:
@@ -191,6 +209,23 @@ def _settings_fields(
     # Curtailment signal: on while the inverter is held back for a reason the sky cannot explain, so those
     # hours are not learned as low production (zero export, grid limits; a full battery is detected without it).
     _optional(fields, CONF_CURTAILMENT_ENTITY, _CURTAIL_ENTITY, s.get(CONF_CURTAILMENT_ENTITY))
+    return fields
+
+
+def _limit_fields(settings: dict[str, Any]) -> dict[Any, Any]:
+    """The limits step: grid and inverter limits, then the battery's highest level, entities and schedules."""
+    fields: dict[Any, Any] = {}
+    for key, sel in (
+        (CONF_EXPORT_LIMIT_KW, _INVERTER),
+        (CONF_AC_LIMIT_KW, _INVERTER),
+        (CONF_BATTERY_MAX_SOC, _PERCENT),
+        (CONF_BATTERY_CAPACITY_ENTITY, _VALUE_ENTITY),
+        (CONF_BATTERY_MIN_SOC_ENTITY, _VALUE_ENTITY),
+        (CONF_BATTERY_MAX_SOC_ENTITY, _VALUE_ENTITY),
+        (CONF_BATTERY_CHARGE_SCHEDULE, _SCHEDULE),
+        (CONF_BATTERY_DISCHARGE_SCHEDULE, _SCHEDULE),
+    ):
+        _optional(fields, key, sel, settings.get(key))
     return fields
 
 
@@ -247,7 +282,7 @@ class HeliosForecastConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-
         home_lat, home_lon = location_from_config(self._settings, self.hass.config.latitude, self.hass.config.longitude)
         return self.async_show_form(
             step_id="line",
-            data_schema=vol.Schema(_line_fields(None, home_lat, home_lon, with_add_another=True)),
+            data_schema=vol.Schema(_line_fields(None, home_lat, home_lon, with_add_another=True, follows_another=True)),
             description_placeholders={"index": str(len(self._lines) + 1)},
         )
 
@@ -283,19 +318,30 @@ class HeliosForecastOptionsFlow(OptionsFlow):
         return self.async_create_entry(title="", data={})
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "lines", "benchmark"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "lines", "limits", "benchmark"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Edit the entry-level settings, keeping the existing panel lines untouched."""
         current = self._current()
         if user_input is not None:
             # This form shows the installation settings only: a field left empty here is cleared, while the
-            # benchmark switch, decided on its own step, is carried over untouched.
-            kept = {k: v for k, v in split_settings(current).items() if k in BENCHMARK_KEYS}
+            # limits and the benchmark switch, decided on steps of their own, are carried over untouched.
+            kept = {k: v for k, v in split_settings(current).items() if k in (*BENCHMARK_KEYS, *LIMIT_KEYS)}
             data = merge_entry_data({**kept, **split_settings(user_input)}, lines_from_config(current))
             return self._save(data)
         schema = vol.Schema(_settings_fields(self.hass.config.latitude, self.hass.config.longitude, settings=current))
         return self.async_show_form(step_id="settings", data_schema=schema)
+
+    async def async_step_limits(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """What holds the installation back, and the battery values that change over time.
+
+        On a step of its own: most installations need none of it, and those who do know what they are looking for.
+        """
+        current = self._current()
+        if user_input is not None:
+            kept = {k: v for k, v in split_settings(current).items() if k not in LIMIT_KEYS}
+            return self._save(merge_entry_data({**kept, **split_settings(user_input)}, lines_from_config(current)))
+        return self.async_show_form(step_id="limits", data_schema=vol.Schema(_limit_fields(current)))
 
     async def async_step_benchmark(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Join the community benchmark, or leave it.
@@ -350,6 +396,7 @@ class HeliosForecastOptionsFlow(OptionsFlow):
                     with_add_another=True,
                     add_another_default=more_existing,
                     allow_remove=editing_existing and len(existing) > 1,
+                    follows_another=self._index > 0,
                 )
             ),
             description_placeholders={

@@ -30,7 +30,7 @@
           "production_entity": "Ein kumulativer Energiesensor (kWh), z. B. die Gesamtproduktion Ihres Wechselrichters oder Energiezählers. Ein Leistungssensor (W) funktioniert nicht: er hat keine Langzeit-Summenstatistik, das Lernen und der Zuverlässigkeitsindex blieben inaktiv.",
           "battery_soc_entity": "Kapazität und diesen Sensor ausfüllen, um die Ladezustandsprognose zu aktivieren. Der Hausverbrauch stammt aus deinem Energie-Dashboard, hier ist kein Sensor nötig.",
           "curtailment_entity": "Ein, solange Ihr Wechselrichter aus einem Grund gedrosselt wird, den der Himmel nicht erklärt: volle Batterie, Nulleinspeisung, Netzlimit. Die markierten Stunden werden nicht als niedrige Produktion gelernt. Ohne dieses Signal wird eine volle Batterie weiterhin über den Ladezustandssensor und die Wechselrichtergrenze erkannt.",
-          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Mehr Werte sind möglich, gleichmäßig verteilt: 360 bedeutet einen pro Grad."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Breitengrad für diese Linie (optional)",
           "longitude": "Längengrad für diese Linie (optional)",
           "add_another": "Weitere Modulreihe hinzufügen",
-          "horizon_profile": "Horizontprofil (optional, 24 kommagetrennte Hindernis-Höhenwinkel)"
+          "horizon_profile": "Horizontprofil (optional, 24 kommagetrennte Hindernis-Höhenwinkel)",
+          "in_series_with_previous": "In Reihe mit der vorherigen Linie geschaltet"
+        },
+        "data_description": {
+          "in_series_with_previous": "Beide Linien bilden einen einzigen String an einem Wechselrichtereingang: Die schwächer beleuchtete bremst dann die andere."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Einstellungen bearbeiten (Standort, Wechselrichter, Produktionssensor, Batterie, Abregelungssignal)",
           "lines": "Modulreihen bearbeiten",
+          "limits": "Begrenzungen und Batteriedetails",
           "benchmark": "Am Community-Benchmark teilnehmen"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Ein kumulativer Energiesensor (kWh), z. B. die Gesamtproduktion Ihres Wechselrichters oder Energiezählers. Ein Leistungssensor (W) funktioniert nicht: er hat keine Langzeit-Summenstatistik, das Lernen und der Zuverlässigkeitsindex blieben inaktiv.",
           "battery_soc_entity": "Kapazität und diesen Sensor ausfüllen, um die Ladezustandsprognose zu aktivieren. Der Hausverbrauch stammt aus deinem Energie-Dashboard, hier ist kein Sensor nötig.",
           "curtailment_entity": "Ein, solange Ihr Wechselrichter aus einem Grund gedrosselt wird, den der Himmel nicht erklärt: volle Batterie, Nulleinspeisung, Netzlimit. Die markierten Stunden werden nicht als niedrige Produktion gelernt. Ohne dieses Signal wird eine volle Batterie weiterhin über den Ladezustandssensor und die Wechselrichtergrenze erkannt.",
-          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Mehr Werte sind möglich, gleichmäßig verteilt: 360 bedeutet einen pro Grad."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Längengrad für diese Linie (optional)",
           "remove_this_line": "Diese Modulreihe entfernen",
           "add_another": "Weitere Modulreihe hinzufügen",
-          "horizon_profile": "Horizontprofil (optional, 24 kommagetrennte Hindernis-Höhenwinkel)"
+          "horizon_profile": "Horizontprofil (optional, 24 kommagetrennte Hindernis-Höhenwinkel)",
+          "in_series_with_previous": "In Reihe mit der vorherigen Linie geschaltet"
+        },
+        "data_description": {
+          "in_series_with_previous": "Beide Linien bilden einen einzigen String an einem Wechselrichtereingang: Die schwächer beleuchtete bremst dann die andere."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: Begrenzungen und Batteriedetails",
+        "description": "Für Anlagen, die abgeregelt werden oder deren Batterieeinstellungen sich ändern. Trifft das nicht zu, alles leer lassen.",
+        "data": {
+          "export_limit_kw": "Einspeisebegrenzung (kW, 0 = keine Einspeisung erlaubt)",
+          "ac_limit_kw": "AC-Ausgangsbegrenzung des Wechselrichters (kW, optional)",
+          "battery_max_soc": "Maximaler Ladezustand der Batterie (%, optional)",
+          "battery_capacity_entity": "Batteriekapazität aus einer Entität (optional)",
+          "battery_min_soc_entity": "Batteriereserve aus einer Entität (optional)",
+          "battery_max_soc_entity": "Maximaler Ladezustand aus einer Entität (optional)",
+          "battery_charge_schedule": "Zeiten für erzwungenes Laden (Zeitplan, optional)",
+          "battery_discharge_schedule": "Zeiten für erzwungenes Entladen (Zeitplan, optional)"
+        },
+        "data_description": {
+          "export_limit_kw": "Die Prognose wird dann auf das begrenzt, was Haus, Batterie und Netz aufnehmen können, und der Verlust wird getrennt angezeigt. Grundlage sind die Netzzähler deines Energie-Dashboards. Leer lassen, wenn nichts deine Einspeisung begrenzt.",
+          "battery_charge_schedule": "Lege in Home Assistant einen Zeitplan-Helfer mit deinen günstigen oder kostenlosen Stunden an und wähle ihn hier aus."
         }
       },
       "benchmark": {

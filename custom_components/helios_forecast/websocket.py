@@ -44,6 +44,7 @@ def _point_dict(p: ForecastPoint) -> dict[str, Any]:
         "pv_p90": p.pv_p90,
         "ghi": getattr(p, "ghi", None),
         "cloud": getattr(p, "cloud", None),
+        **({} if p.pv_potential_w is None else {"pv_potential_w": p.pv_potential_w}),
     }
 
 

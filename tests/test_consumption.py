@@ -71,7 +71,9 @@ def test_sources_grid_unified_top_level_meters() -> None:
             }
         ]
     }
-    assert consumption_sources(prefs).signed == {"sensor.import": 1, "sensor.export": -1}
+    got = consumption_sources(prefs)
+    assert got.signed == {"sensor.import": 1, "sensor.export": -1}
+    assert (got.grid_import, got.grid_export) == (["sensor.import"], ["sensor.export"])
 
 
 def test_sources_missing_pieces_drop_out() -> None:

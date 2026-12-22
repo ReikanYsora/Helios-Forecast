@@ -37,6 +37,16 @@ CONF_BATTERY_MAX_CHARGE_KW = "battery_max_charge_kw"
 CONF_BATTERY_MAX_DISCHARGE_KW = "battery_max_discharge_kw"
 CONF_BATTERY_MIN_SOC = "battery_min_soc"
 CONF_BATTERY_EFFICIENCY = "battery_efficiency"
+# The installation's own limits, and the battery values that move: a step of their own in the options, since most
+# installations need none of them. A value read from an entity wins over the number typed for it.
+CONF_EXPORT_LIMIT_KW = "export_limit_kw"
+CONF_AC_LIMIT_KW = "ac_limit_kw"
+CONF_BATTERY_MAX_SOC = "battery_max_soc"
+CONF_BATTERY_CAPACITY_ENTITY = "battery_capacity_entity"
+CONF_BATTERY_MIN_SOC_ENTITY = "battery_min_soc_entity"
+CONF_BATTERY_MAX_SOC_ENTITY = "battery_max_soc_entity"
+CONF_BATTERY_CHARGE_SCHEDULE = "battery_charge_schedule"
+CONF_BATTERY_DISCHARGE_SCHEDULE = "battery_discharge_schedule"
 # Opt-in accuracy benchmark, off by default. Switched on, the entry posts what it predicted, once an
 # hour, to a collector that scores it against what the installation really produced. The payload and
 # the reasons for it live in benchmark.py; nothing leaves the installation while this is off. One
@@ -56,6 +66,8 @@ CONF_HORIZON_PROFILE = "horizon_profile"
 # orientations sharing one meter never peak together, so summing then clipping loses that per-string ceiling. When
 # set, the line is clipped at this cap before the arrays are summed; the entry-level cap still bounds the total.
 CONF_LINE_INVERTER_MAX_KW = "line_inverter_max_kw"
+# This line and the one before it are a single string: they share its current, the weaker of the two.
+CONF_IN_SERIES = "in_series_with_previous"
 
 TRACKER_NONE = "none"
 _VALID_TRACKERS = {"dual-axis", "single-axis-h", "single-axis-v"}
@@ -75,6 +87,18 @@ LINE_KEYS: Tuple[str, ...] = (
     CONF_LATITUDE,
     CONF_LONGITUDE,
     CONF_HORIZON_PROFILE,
+    CONF_IN_SERIES,
+)
+# The keys of the limits step (see BENCHMARK_KEYS for why each step owns its own).
+LIMIT_KEYS: Tuple[str, ...] = (
+    CONF_EXPORT_LIMIT_KW,
+    CONF_AC_LIMIT_KW,
+    CONF_BATTERY_MAX_SOC,
+    CONF_BATTERY_CAPACITY_ENTITY,
+    CONF_BATTERY_MIN_SOC_ENTITY,
+    CONF_BATTERY_MAX_SOC_ENTITY,
+    CONF_BATTERY_CHARGE_SCHEDULE,
+    CONF_BATTERY_DISCHARGE_SCHEDULE,
 )
 # Entry-level settings, shared by every line in the entry.
 SETTINGS_KEYS: Tuple[str, ...] = (
@@ -91,6 +115,7 @@ SETTINGS_KEYS: Tuple[str, ...] = (
     CONF_BATTERY_EFFICIENCY,
     CONF_CURTAILMENT_ENTITY,
     CONF_BENCHMARK_ENABLED,
+    *LIMIT_KEYS,
 )
 
 
@@ -179,7 +204,15 @@ def layout_from_config(data: Dict[str, Any]) -> PvLayout:
 
     # Empty caps list when no line carries one: the model then clips only the combined total.
     line_caps = caps if any(c != INF for c in caps) else []
-    return PvLayout(orientations=orientations, shares=shares, coords=coords, total_kwp=total_kwp, caps=line_caps)
+    in_series = [i > 0 and bool(arr.get(CONF_IN_SERIES)) for i, arr in enumerate(arrays)]
+    return PvLayout(
+        orientations=orientations,
+        shares=shares,
+        coords=coords,
+        total_kwp=total_kwp,
+        caps=line_caps,
+        in_series=in_series if any(in_series) else [],
+    )
 
 
 def location_from_config(
@@ -229,6 +262,14 @@ def trend_anchor_hour_from_config(data: Dict[str, Any]) -> int:
 
 
 @dataclass(frozen=True)
+class GridLimits:
+    """What the installation may deliver, in watts, INF where nothing holds it."""
+
+    export_w: float = INF  # what the grid accepts, 0 for a zero-export rule
+    ac_w: float = INF  # what the inverter passes on to the house and the grid, the battery left aside
+
+
+@dataclass(frozen=True)
 class BatteryConfig:
     """Resolved battery inputs for the SoC projection. Powers are in watts (INF when uncapped), the SoC
     bounds are fractions 0..1, and efficiency is the round-trip fraction applied on the charging side."""
@@ -239,6 +280,7 @@ class BatteryConfig:
     max_discharge_w: float
     min_soc_frac: float
     efficiency: float
+    max_soc_frac: float = 1.0
 
 
 def battery_from_config(data: Dict[str, Any]) -> Optional[BatteryConfig]:
@@ -255,6 +297,7 @@ def battery_from_config(data: Dict[str, Any]) -> Optional[BatteryConfig]:
     max_charge_kw = _as_float(data.get(CONF_BATTERY_MAX_CHARGE_KW))
     max_discharge_kw = _as_float(data.get(CONF_BATTERY_MAX_DISCHARGE_KW))
     min_soc = _as_float(data.get(CONF_BATTERY_MIN_SOC))
+    max_soc = _as_float(data.get(CONF_BATTERY_MAX_SOC))
     efficiency = _as_float(data.get(CONF_BATTERY_EFFICIENCY))
 
     if min_soc is None:
@@ -269,4 +312,29 @@ def battery_from_config(data: Dict[str, Any]) -> Optional[BatteryConfig]:
         max_discharge_w=_kw_to_w_or_inf(max_discharge_kw),
         min_soc_frac=max(0.0, min(1.0, min_soc / 100.0)),
         efficiency=max(0.1, min(1.0, efficiency / 100.0)),
+        max_soc_frac=max(0.0, min(1.0, max_soc / 100.0)) if max_soc else 1.0,
     )
+
+
+def battery_expected(data: Dict[str, Any]) -> bool:
+    """Whether the entry describes a battery, even one whose capacity is only known once its entity answers."""
+    return bool(data.get(CONF_BATTERY_SOC_ENTITY)) and (
+        bool(data.get(CONF_BATTERY_CAPACITY_ENTITY)) or battery_from_config(data) is not None
+    )
+
+
+# Where each battery value may be read from instead of typed: (entity key, number key).
+BATTERY_ENTITIES: Tuple[Tuple[str, str], ...] = (
+    (CONF_BATTERY_CAPACITY_ENTITY, CONF_BATTERY_CAPACITY_KWH),
+    (CONF_BATTERY_MIN_SOC_ENTITY, CONF_BATTERY_MIN_SOC),
+    (CONF_BATTERY_MAX_SOC_ENTITY, CONF_BATTERY_MAX_SOC),
+)
+
+
+def grid_limits_from_config(data: Dict[str, Any]) -> Optional[GridLimits]:
+    """The export and AC limits, or None when neither is set. An export limit of 0 is a limit, not a blank."""
+    export = _as_float(data.get(CONF_EXPORT_LIMIT_KW))
+    ac = _as_float(data.get(CONF_AC_LIMIT_KW))
+    if export is None and not ac:
+        return None
+    return GridLimits(export_w=INF if export is None else max(0.0, export) * 1000.0, ac_w=_kw_to_w_or_inf(ac))

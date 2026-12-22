@@ -30,7 +30,7 @@
           "production_entity": "Kumulatiivne energiaandur (kWh), nt inverteri või energiaarvesti kogutoodang. Võimsusandur (W) ei tööta: sellel puudub pikaajaline summastatistika, nii et õppimine ja usaldusväärsuse indeks jääksid välja.",
           "battery_soc_entity": "Täitke mahtuvus ja see andur, et lülitada sisse laetuse prognoos. Kodu tarbimine võetakse energia töölaualt, siin pole andurit vaja.",
           "curtailment_entity": "Sees, kuni inverterit piiratakse põhjusel, mida taevas ei seleta: täis aku, nullsisestus, võrgupiirang. Märgitud tunde ei õpita madala tootmisena. Ilma selleta tuvastatakse täis aku siiski laetuse anduri ja inverteri piiri järgi.",
-          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...). Väärtusi võib olla rohkem, võrdsete vahedega: 360 tähendab ühte kraadi kohta."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Laiuskraad sellele reale (valikuline)",
           "longitude": "Pikkuskraad sellele reale (valikuline)",
           "add_another": "Lisa veel üks paneeliliin",
-          "horizon_profile": "Horisondiprofiil (valikuline, 24 komadega eraldatud takistuse tõusunurka)"
+          "horizon_profile": "Horisondiprofiil (valikuline, 24 komadega eraldatud takistuse tõusunurka)",
+          "in_series_with_previous": "Ühendatud järjestikku eelmise reaga"
+        },
+        "data_description": {
+          "in_series_with_previous": "Kaks rida moodustavad ühe ahela inverteri ühel sisendil: vähem valgustatud pidurdab siis teist."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Muuda seadeid (asukoht, inverter, tootmisandur, aku, piirangu signaal)",
           "lines": "Muuda paneeliliine",
+          "limits": "Piirangud ja aku andmed",
           "benchmark": "Osale kogukonna võrdlustestis"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Kumulatiivne energiaandur (kWh), nt inverteri või energiaarvesti kogutoodang. Võimsusandur (W) ei tööta: sellel puudub pikaajaline summastatistika, nii et õppimine ja usaldusväärsuse indeks jääksid välja.",
           "battery_soc_entity": "Täitke mahtuvus ja see andur, et lülitada sisse laetuse prognoos. Kodu tarbimine võetakse energia töölaualt, siin pole andurit vaja.",
           "curtailment_entity": "Sees, kuni inverterit piiratakse põhjusel, mida taevas ei seleta: täis aku, nullsisestus, võrgupiirang. Märgitud tunde ei õpita madala tootmisena. Ilma selleta tuvastatakse täis aku siiski laetuse anduri ja inverteri piiri järgi.",
-          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...). Väärtusi võib olla rohkem, võrdsete vahedega: 360 tähendab ühte kraadi kohta."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Pikkuskraad sellele reale (valikuline)",
           "remove_this_line": "Eemalda see paneeliliin",
           "add_another": "Lisa veel üks paneeliliin",
-          "horizon_profile": "Horisondiprofiil (valikuline, 24 komadega eraldatud takistuse tõusunurka)"
+          "horizon_profile": "Horisondiprofiil (valikuline, 24 komadega eraldatud takistuse tõusunurka)",
+          "in_series_with_previous": "Ühendatud järjestikku eelmise reaga"
+        },
+        "data_description": {
+          "in_series_with_previous": "Kaks rida moodustavad ühe ahela inverteri ühel sisendil: vähem valgustatud pidurdab siis teist."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: piirangud ja aku andmed",
+        "description": "Paigaldistele, mille tootmist piiratakse või mille aku seaded muutuvad. Kui see sind ei puuduta, jäta kõik tühjaks.",
+        "data": {
+          "export_limit_kw": "Võrku müügi piirang (kW, 0 = müük keelatud)",
+          "ac_limit_kw": "Inverteri AC-väljundi piirang (kW, valikuline)",
+          "battery_max_soc": "Aku suurim laetuse tase (%, valikuline)",
+          "battery_capacity_entity": "Aku mahtuvus olemist (valikuline)",
+          "battery_min_soc_entity": "Aku reserv olemist (valikuline)",
+          "battery_max_soc_entity": "Suurim laetuse tase olemist (valikuline)",
+          "battery_charge_schedule": "Sundlaadimise tunnid (ajakava, valikuline)",
+          "battery_discharge_schedule": "Sundtühjendamise tunnid (ajakava, valikuline)"
+        },
+        "data_description": {
+          "export_limit_kw": "Prognoos piiratakse siis sellega, mida maja, aku ja võrk suudavad vastu võtta, ning kadu näidatakse eraldi. See kasutab sinu energia töölaua võrgumõõdikuid. Jäta tühjaks, kui müüki miski ei piira.",
+          "battery_charge_schedule": "Loo Home Assistantis ajakava abiline oma odavate või tasuta tundidega ja vali see siin."
         }
       },
       "benchmark": {

@@ -187,6 +187,33 @@ def test_battery_on_with_explicit_fields() -> None:
     assert config.efficiency == 0.95
 
 
+def test_an_export_limit_of_zero_is_a_limit_and_a_blank_is_not() -> None:
+    from custom_components.helios_forecast.config import grid_limits_from_config
+
+    assert grid_limits_from_config({}) is None
+    zero = grid_limits_from_config({"export_limit_kw": 0})
+    assert zero is not None and zero.export_w == 0.0 and zero.ac_w == float("inf")
+    both = grid_limits_from_config({"export_limit_kw": 2.5, "ac_limit_kw": 1.2})
+    assert both is not None and (both.export_w, both.ac_w) == (2500.0, 1200.0)
+    assert grid_limits_from_config({"ac_limit_kw": 0}) is None
+
+
+def test_the_highest_battery_level_and_a_battery_known_by_its_entity() -> None:
+    from custom_components.helios_forecast.config import battery_expected
+
+    data = {"battery_capacity_kwh": 10, "battery_soc_entity": "sensor.soc"}
+    assert battery_from_config(data).max_soc_frac == 1.0
+    assert battery_from_config({**data, "battery_max_soc": 80}).max_soc_frac == 0.8
+    assert battery_expected(data) and not battery_expected({"battery_capacity_kwh": 10})
+    assert battery_expected({"battery_capacity_entity": "sensor.size", "battery_soc_entity": "sensor.soc"})
+
+
+def test_the_first_line_cannot_follow_another() -> None:
+    line = {"tilt": 30, "azimuth": 180, "kwp": 2, "in_series_with_previous": True}
+    assert layout_from_config({"arrays": [line, line]}).in_series == [False, True]
+    assert layout_from_config({"arrays": [line]}).in_series == []
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

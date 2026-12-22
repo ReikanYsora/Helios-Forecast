@@ -12,6 +12,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Optional, Union
 
 from homeassistant.components.sensor import (
@@ -35,17 +36,18 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .config import battery_from_config
+from .config import battery_expected, grid_limits_from_config
 from .const import DOMAIN
-from .coordinator import ForecastData, HeliosForecastCoordinator
+from .coordinator import STEP_MINUTES, ForecastData, HeliosForecastCoordinator
 from .battery import soc_extreme
-from .forecast import forecast_point_dict
+from .forecast import ForecastPoint, forecast_point_dict
 from .statistics import WEATHER_FIELDS
 from .summary import ForecastSummary
 
 _LOGGER = logging.getLogger(__name__)
 
 _HORIZON_DAYS = 7
+_POINTS_PER_HOUR = 60 // STEP_MINUTES
 _ValueType = Optional[Union[float, datetime]]
 
 
@@ -63,6 +65,40 @@ def _forecast_attrs(data: ForecastData) -> dict:
     """The dense forecast curve as a chart-friendly attribute: watts per bucket, plus the
     P10/P90 analog band (null on a bucket until the analog support is solid enough for one)."""
     return {"forecast": [forecast_point_dict(p) for p in data.points]}
+
+
+def _day_attrs(data: ForecastData, i: int) -> dict:
+    """A day's low and high, and its hours one by one, in the shape seven-day forecast cards read (#69, #98).
+
+    Each hour carries its own low and high; those of the day are narrower than their sum (summary.py).
+    """
+    day = data.summary.days[i]
+    hours: dict[datetime, list[ForecastPoint]] = {}
+    for p in data.points:
+        if p.t.date().isoformat() == day.date:
+            hours.setdefault(p.t.replace(minute=0, second=0, microsecond=0), []).append(p)
+    out: dict = {
+        "p10_kwh": None if day.low_kwh is None else round(day.low_kwh, 3),
+        "p90_kwh": None if day.high_kwh is None else round(day.high_kwh, 3),
+        "hours": [
+            {
+                "datetime": start.isoformat(),
+                "hour": start.hour,
+                "kwh": round(sum(p.pv_w for p in points) / _POINTS_PER_HOUR / 1000.0, 4),
+                "p10_kwh": _hour_band(points, "pv_p10"),
+                "p90_kwh": _hour_band(points, "pv_p90"),
+            }
+            for start, points in hours.items()
+        ],
+    }
+    if any(p.pv_potential_w is not None for p in data.points):
+        out["lost_kwh"] = round(day.lost_kwh, 3)
+    return out
+
+
+def _hour_band(points: list[ForecastPoint], side: str) -> Optional[float]:
+    values = [getattr(p, side) for p in points]
+    return None if None in values else round(sum(values) / _POINTS_PER_HOUR / 1000.0, 4)
 
 
 def _power(
@@ -90,6 +126,7 @@ def _energy(
     name: str,
     value_fn: Callable[[ForecastSummary], _ValueType],
     enabled_default: bool = True,
+    attrs_fn: Optional[Callable[[ForecastData], dict]] = None,
 ) -> HeliosSensorDescription:
     # No state_class: these are forecast values, not a metered total. The ENERGY device
     # class forbids `measurement` (HA rejects energy + measurement), and `total` /
@@ -104,6 +141,7 @@ def _energy(
         suggested_display_precision=2,
         entity_registry_enabled_default=enabled_default,
         value_fn=value_fn,
+        attrs_fn=attrs_fn,
     )
 
 
@@ -148,6 +186,7 @@ def _build_descriptions() -> list[HeliosSensorDescription]:
                 f"Energy day {n}",
                 lambda s, i=i: s.days[i].energy_kwh,  # type: ignore[misc]
                 enabled_default=day_energy_on,
+                attrs_fn=partial(_day_attrs, i=i),
             )
         )
         descriptions.append(
@@ -167,6 +206,18 @@ def _build_descriptions() -> list[HeliosSensorDescription]:
             )
         )
     return descriptions
+
+
+def _lost_now(s: ForecastSummary) -> _ValueType:
+    return s.power_lost_now_w
+
+
+# What the installation has no room for, only on one whose limits are configured (limits.py).
+_LIMIT_DESCRIPTIONS = (
+    _power("power_lost_now", "Power held back now", _lost_now),
+    _energy("energy_today_lost", "Energy held back today", lambda s: s.days[0].lost_kwh),
+    _energy("energy_tomorrow_lost", "Energy held back tomorrow", lambda s: s.days[1].lost_kwh, enabled_default=False),
+)
 
 
 # Display metadata for the archived weather sensors, keyed by WEATHER_FIELDS key.
@@ -236,7 +287,10 @@ async def async_setup_entry(
     entities.append(HeliosTodayTrendSensor(coordinator, entry))
     # The predicted-SoC sensor only exists when the battery feature is configured, so installs without a
     # battery don't carry a perpetually-unknown entity. An options change reloads the entry and rebuilds this.
-    if battery_from_config({**entry.data, **entry.options}) is not None:
+    config = {**entry.data, **entry.options}
+    if grid_limits_from_config(config) is not None:
+        entities += [HeliosForecastSensor(coordinator, entry, description) for description in _LIMIT_DESCRIPTIONS]
+    if battery_expected(config):
         entities.append(HeliosBatterySocSensor(coordinator, entry))
         entities.extend(HeliosBatteryExtremeSensor(coordinator, entry, kind) for kind in _BATTERY_EXTREMES)
     async_add_entities(entities)
@@ -247,7 +301,7 @@ class HeliosForecastSensor(CoordinatorEntity[HeliosForecastCoordinator], SensorE
 
     entity_description: HeliosSensorDescription
     _attr_has_entity_name = True
-    _unrecorded_attributes = frozenset({"forecast"})
+    _unrecorded_attributes = frozenset({"forecast", "hours"})
 
     def __init__(
         self,

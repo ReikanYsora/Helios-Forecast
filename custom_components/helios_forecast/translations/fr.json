@@ -30,7 +30,7 @@
           "production_entity": "Un capteur d'énergie cumulative (kWh), p. ex. l'énergie totale produite de votre onduleur ou compteur. Un capteur de puissance (W) ne fonctionnera pas : il n'a pas de statistiques de somme à long terme, donc l'apprentissage et l'indice de fiabilité resteraient inactifs.",
           "battery_soc_entity": "Renseignez la capacité et ce capteur pour activer la projection d'état de charge. La consommation de la maison vient de votre tableau de bord Énergie, aucun capteur n'est requis ici.",
           "curtailment_entity": "Actif tant que votre onduleur est bridé pour une raison que le ciel n'explique pas : batterie pleine, zéro injection, limite réseau. Les heures qu'il marque ne sont pas apprises comme une production faible. Sans lui, une batterie pleine est tout de même détectée depuis le capteur d'état de charge et le plafond onduleur.",
-          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Davantage de valeurs sont acceptées, à intervalles réguliers : 360 signifie une par degré."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Latitude pour cette ligne (optionnel)",
           "longitude": "Longitude pour cette ligne (optionnel)",
           "add_another": "Ajouter une autre ligne de panneaux",
-          "horizon_profile": "Profil d'horizon (optionnel, 24 angles d'élévation d'obstacles séparés par des virgules)"
+          "horizon_profile": "Profil d'horizon (optionnel, 24 angles d'élévation d'obstacles séparés par des virgules)",
+          "in_series_with_previous": "Câblée en série avec la ligne précédente"
+        },
+        "data_description": {
+          "in_series_with_previous": "Les deux lignes forment une seule chaîne sur une entrée de l'onduleur : la moins éclairée bride alors l'autre."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Modifier les réglages (position, onduleur, capteur de production, batterie, signal de bridage)",
           "lines": "Modifier les lignes de panneaux",
+          "limits": "Limites et détails de la batterie",
           "benchmark": "Participer au benchmark communautaire"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Un capteur d'énergie cumulative (kWh), p. ex. l'énergie totale produite de votre onduleur ou compteur. Un capteur de puissance (W) ne fonctionnera pas : il n'a pas de statistiques de somme à long terme, donc l'apprentissage et l'indice de fiabilité resteraient inactifs.",
           "battery_soc_entity": "Renseignez la capacité et ce capteur pour activer la projection d'état de charge. La consommation de la maison vient de votre tableau de bord Énergie, aucun capteur n'est requis ici.",
           "curtailment_entity": "Actif tant que votre onduleur est bridé pour une raison que le ciel n'explique pas : batterie pleine, zéro injection, limite réseau. Les heures qu'il marque ne sont pas apprises comme une production faible. Sans lui, une batterie pleine est tout de même détectée depuis le capteur d'état de charge et le plafond onduleur.",
-          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Davantage de valeurs sont acceptées, à intervalles réguliers : 360 signifie une par degré."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Longitude pour cette ligne (optionnel)",
           "remove_this_line": "Supprimer cette ligne de panneaux",
           "add_another": "Ajouter une autre ligne de panneaux",
-          "horizon_profile": "Profil d'horizon (optionnel, 24 angles d'élévation d'obstacles séparés par des virgules)"
+          "horizon_profile": "Profil d'horizon (optionnel, 24 angles d'élévation d'obstacles séparés par des virgules)",
+          "in_series_with_previous": "Câblée en série avec la ligne précédente"
+        },
+        "data_description": {
+          "in_series_with_previous": "Les deux lignes forment une seule chaîne sur une entrée de l'onduleur : la moins éclairée bride alors l'autre."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast : limites et détails de la batterie",
+        "description": "Pour les installations bridées, ou dont les réglages de batterie changent. Laissez tout vide si vous n'êtes pas concerné.",
+        "data": {
+          "export_limit_kw": "Limite d'injection réseau (kW, 0 = aucune injection)",
+          "ac_limit_kw": "Limite de sortie AC de l'onduleur (kW, optionnel)",
+          "battery_max_soc": "État de charge maximal de la batterie (%, optionnel)",
+          "battery_capacity_entity": "Capacité de la batterie, lue sur une entité (optionnel)",
+          "battery_min_soc_entity": "Réserve de la batterie, lue sur une entité (optionnel)",
+          "battery_max_soc_entity": "État de charge maximal, lu sur une entité (optionnel)",
+          "battery_charge_schedule": "Heures de charge forcée (planning, optionnel)",
+          "battery_discharge_schedule": "Heures de décharge forcée (planning, optionnel)"
+        },
+        "data_description": {
+          "export_limit_kw": "La prévision est alors ramenée à ce que la maison, la batterie et le réseau peuvent absorber, et ce qui est perdu est affiché à part. Elle s'appuie sur les compteurs réseau de votre tableau Énergie. Laissez vide si rien ne limite votre injection.",
+          "battery_charge_schedule": "Créez une entrée « Planning » dans Home Assistant avec vos heures creuses ou gratuites, puis choisissez-la ici."
         }
       },
       "benchmark": {

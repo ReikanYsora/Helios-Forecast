@@ -69,3 +69,35 @@ def test_on_intervals_from_states_clips_and_closes() -> None:
     assert on_intervals_from_states(states, start, end) == [(0.0, 1 * _H), (2 * _H, 2.5 * _H), (3 * _H, 4 * _H)]
     assert on_intervals_from_states([], start, end) == []
     assert on_intervals_from_states([(-_H, "off")], start, end) == []
+
+
+# --- the export limit, read on the grid meters ------------------------------------------------------
+
+
+def _hour(kwh: float):
+    return ProductionBucket(start_ms=0.0, end_ms=3_600_000.0, kwh=kwh)
+
+
+def test_exporting_as_much_as_allowed_is_being_held_back() -> None:
+    def held(exported: float) -> bool:
+        return flag_curtailed([_hour(4.0)], export_limit_w=2000.0, export_kwh_by_start_ms={0.0: exported})[0].curtailed
+
+    assert held(1.95) and not held(1.5)
+    # An hour the meters say nothing about is not guessed.
+    assert not flag_curtailed([_hour(4.0)], export_limit_w=2000.0, export_kwh_by_start_ms={})[0].curtailed
+
+
+def test_zero_export_holds_back_when_the_house_buys_nothing() -> None:
+    def held(bought: float, **battery) -> bool:
+        return flag_curtailed([_hour(0.6)], export_limit_w=0.0, import_kwh_by_start_ms={0.0: bought}, **battery)[
+            0
+        ].curtailed
+
+    assert held(0.01) and not held(0.4)
+    # With a battery still filling, the sun had somewhere to go.
+    assert not held(0.01, has_battery=True, soc_max_by_start_ms={0.0: 70.0})
+    assert held(0.01, has_battery=True, soc_max_by_start_ms={0.0: 99.0})
+    # A battery told to stop at 80 % is full there.
+    assert held(0.01, has_battery=True, soc_max_by_start_ms={0.0: 79.0}, full_soc_pct=78.0)
+    # A dark hour is a dark hour.
+    assert not flag_curtailed([_hour(0.0)], export_limit_w=0.0, import_kwh_by_start_ms={0.0: 0.0})[0].curtailed

@@ -30,7 +30,7 @@
           "production_entity": "Un sensor de energía acumulada (kWh), p. ej. la producción total de su inversor o contador. Un sensor de potencia (W) no funcionará: no tiene estadísticas de suma a largo plazo, así que el aprendizaje y el índice de fiabilidad quedarían inactivos.",
           "battery_soc_entity": "Rellena la capacidad y este sensor para activar la proyección del estado de carga. El consumo del hogar se toma de tu panel de Energía, aquí no hace falta ningún sensor.",
           "curtailment_entity": "Activo mientras el inversor está limitado por una razón que el cielo no explica: batería llena, inyección cero, límite de red. Las horas que marca no se aprenden como producción baja. Sin él, una batería llena se detecta igualmente con el sensor de estado de carga y el tope del inversor.",
-          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Se aceptan más valores, a intervalos regulares: 360 significa uno por grado."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Latitud para esta línea (opcional)",
           "longitude": "Longitud para esta línea (opcional)",
           "add_another": "Añadir otra línea de paneles",
-          "horizon_profile": "Perfil de horizonte (opcional, 24 ángulos de elevación de obstáculos separados por comas)"
+          "horizon_profile": "Perfil de horizonte (opcional, 24 ángulos de elevación de obstáculos separados por comas)",
+          "in_series_with_previous": "Conectada en serie con la línea anterior"
+        },
+        "data_description": {
+          "in_series_with_previous": "Las dos líneas forman una sola cadena en una entrada del inversor: la menos iluminada frena entonces a la otra."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Editar ajustes (ubicación, inversor, sensor de producción, batería, señal de recorte)",
           "lines": "Editar las líneas de paneles",
+          "limits": "Límites y detalles de la batería",
           "benchmark": "Participar en el banco de pruebas comunitario"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Un sensor de energía acumulada (kWh), p. ej. la producción total de su inversor o contador. Un sensor de potencia (W) no funcionará: no tiene estadísticas de suma a largo plazo, así que el aprendizaje y el índice de fiabilidad quedarían inactivos.",
           "battery_soc_entity": "Rellena la capacidad y este sensor para activar la proyección del estado de carga. El consumo del hogar se toma de tu panel de Energía, aquí no hace falta ningún sensor.",
           "curtailment_entity": "Activo mientras el inversor está limitado por una razón que el cielo no explica: batería llena, inyección cero, límite de red. Las horas que marca no se aprenden como producción baja. Sin él, una batería llena se detecta igualmente con el sensor de estado de carga y el tope del inversor.",
-          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Se aceptan más valores, a intervalos regulares: 360 significa uno por grado."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Longitud para esta línea (opcional)",
           "remove_this_line": "Eliminar esta línea de paneles",
           "add_another": "Añadir otra línea de paneles",
-          "horizon_profile": "Perfil de horizonte (opcional, 24 ángulos de elevación de obstáculos separados por comas)"
+          "horizon_profile": "Perfil de horizonte (opcional, 24 ángulos de elevación de obstáculos separados por comas)",
+          "in_series_with_previous": "Conectada en serie con la línea anterior"
+        },
+        "data_description": {
+          "in_series_with_previous": "Las dos líneas forman una sola cadena en una entrada del inversor: la menos iluminada frena entonces a la otra."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: límites y detalles de la batería",
+        "description": "Para instalaciones limitadas, o cuyos ajustes de batería cambian con el tiempo. Déjalo todo vacío si no es tu caso.",
+        "data": {
+          "export_limit_kw": "Límite de inyección a la red (kW, 0 = sin inyección)",
+          "ac_limit_kw": "Límite de salida AC del inversor (kW, opcional)",
+          "battery_max_soc": "Estado de carga máximo de la batería (%, opcional)",
+          "battery_capacity_entity": "Capacidad de la batería, desde una entidad (opcional)",
+          "battery_min_soc_entity": "Reserva de la batería, desde una entidad (opcional)",
+          "battery_max_soc_entity": "Estado de carga máximo, desde una entidad (opcional)",
+          "battery_charge_schedule": "Horas de carga forzada (horario, opcional)",
+          "battery_discharge_schedule": "Horas de descarga forzada (horario, opcional)"
+        },
+        "data_description": {
+          "export_limit_kw": "La previsión se limita entonces a lo que pueden absorber la casa, la batería y la red, y lo que se pierde se muestra aparte. Usa los contadores de red de tu panel de Energía. Déjalo vacío si nada limita tu inyección.",
+          "battery_charge_schedule": "Crea en Home Assistant un ayudante de horario con tus horas baratas o gratuitas y elígelo aquí."
         }
       },
       "benchmark": {

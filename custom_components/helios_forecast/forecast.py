@@ -40,6 +40,9 @@ class ForecastPoint:
     # irradiance / cloud at that exact instant when scrubbing (already computed for the model).
     ghi: Optional[float] = None
     cloud: Optional[float] = None
+    # What the sun offers at this bucket when the installation has no room for all of it (limits.py): pv_w is then
+    # what it will use. None when nothing holds it back, or no limit is configured.
+    pv_potential_w: Optional[float] = None
 
 
 def _check_power_limit(watts: float) -> None:

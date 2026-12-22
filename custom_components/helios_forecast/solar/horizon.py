@@ -1,8 +1,8 @@
 """360-degree horizon shading interpolation and beam attenuation factor.
 
-Pure functions, no Home Assistant imports. Defines a 24-sector (15 deg per sector)
-horizon obstacle profile, circular linear azimuth interpolation, and differentiable
-sigmoidal direct beam attenuation.
+Pure functions, no Home Assistant imports. A horizon obstacle profile, 24 sectors of 15 degrees typed by
+hand or finer when it comes from a terrain model (one value per degree), circular linear azimuth
+interpolation, and differentiable sigmoidal direct beam attenuation.
 """
 
 from __future__ import annotations
@@ -11,7 +11,8 @@ import math
 from typing import List, Optional
 
 HORIZON_SECTORS = 24
-AZ_STEP_DEG = 360.0 / HORIZON_SECTORS  # 15.0 deg
+# A profile finer than this says nothing more: half a degree is the width of the sun.
+MAX_SECTORS = 720
 DEFAULT_WIDTH_DEG = 2.0
 
 
@@ -23,16 +24,17 @@ def default_horizon_profile() -> List[float]:
 def interpolate_horizon_elevation(azimuth_deg: float, profile: Optional[List[float]]) -> float:
     """Obstacle elevation angle (degrees) interpolated at azimuth_deg.
 
-    Uses circular linear interpolation across 24 sectors with periodic wrapping
-    (360 deg = 0 deg). Unset or invalid profiles return 0.0 deg.
+    Uses circular linear interpolation across the sectors, evenly spaced clockwise from north, with periodic
+    wrapping (360 deg = 0 deg). Unset or invalid profiles return 0.0 deg.
     """
-    if not profile or len(profile) != HORIZON_SECTORS:
+    if not profile or len(profile) < HORIZON_SECTORS:
         return 0.0
 
+    sectors = len(profile)
     az = azimuth_deg % 360.0
-    idx_f = az / AZ_STEP_DEG
-    i0 = math.floor(idx_f) % HORIZON_SECTORS
-    i1 = (i0 + 1) % HORIZON_SECTORS
+    idx_f = az / (360.0 / sectors)
+    i0 = math.floor(idx_f) % sectors
+    i1 = (i0 + 1) % sectors
     frac = idx_f - math.floor(idx_f)
 
     h0 = profile[i0]
@@ -71,31 +73,32 @@ def beam_shading_factor(
 
 
 def parse_horizon_profile(value: object) -> List[float]:
-    """Parse user-provided horizon input (string of comma-separated floats, list, etc.) into 24 floats.
+    """Parse user-provided horizon input (string of comma-separated floats, list, etc.) into evenly spaced floats.
 
-    Accepts comma-separated strings ("0,0,5,10,...") or numeric lists. Pads short inputs with
-    0.0, truncates long inputs to 24 elements, and clamps angles to [0.0, 90.0].
+    Accepts comma-separated strings ("0,0,5,10,...") or numeric lists. Pads inputs shorter than 24 with
+    0.0, keeps longer ones as they are (72 values are 5 degrees apart, 360 one), and clamps angles to
+    [0.0, 90.0]. A value that does not read counts as 0: dropped, it would turn the rest of the horizon.
     """
     if isinstance(value, str):
-        parts = [p.strip() for p in value.split(",") if p.strip()]
+        parts = [p.strip() for p in value.strip().strip("[]").rstrip(", ").split(",")] if value.strip("[], ") else []
         raw: List[float] = []
         for p in parts:
             try:
                 raw.append(float(p))
             except ValueError:
-                continue
+                raw.append(0.0)
     elif isinstance(value, (list, tuple)):
         raw = []
         for item in value:
             try:
                 raw.append(float(item))
             except (TypeError, ValueError):
-                continue
+                raw.append(0.0)
     else:
         return default_horizon_profile()
 
     out: List[float] = []
-    for val in raw[:HORIZON_SECTORS]:
+    for val in raw[:MAX_SECTORS]:
         if math.isfinite(val):
             out.append(max(0.0, min(90.0, val)))
         else:

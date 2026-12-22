@@ -167,6 +167,10 @@ def compute_pv_power(
         # Horizontal panel: GHI already is the plane-of-array value. A shaded
         # flat panel keeps only ~25 % (typical clear-sky diffuse fraction).
         poa_eff = ghi_eff * 0.25 if shading else ghi_eff
+        if panel is not None and not shading and any(panel.horizon_profile):
+            direct = ctx.direct_wm2 if ctx is not None else None
+            if _supplied(direct):
+                poa_eff -= min(direct, ghi_eff) * (1.0 - beam_shading_factor(alt, sun.azimuth, panel.horizon_profile))
     else:
         beta_deg = panel.tilt_deg
         az_deg = panel.azimuth_deg

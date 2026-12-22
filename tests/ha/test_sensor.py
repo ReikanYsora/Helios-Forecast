@@ -355,3 +355,26 @@ async def test_async_setup_entry_with_battery_config_adds_soc_sensor(hass) -> No
     assert f"{entry.entry_id}_predicted_battery_soc" in unique_ids
     for kind in ("battery_min_soc", "battery_min_soc_time", "battery_max_soc", "battery_max_soc_time"):
         assert f"{entry.entry_id}_{kind}" in unique_ids
+
+
+def test_a_day_carries_its_hours_and_its_band(hass, entry, coordinator) -> None:
+    coordinator.data = _forecast_data(datetime(2026, 6, 21, 10, tzinfo=_UTC))
+    description = {d.key: d for d in sensor_mod._build_descriptions()}["energy_day_2"]
+    attrs = sensor_mod.HeliosForecastSensor(coordinator, entry, description).extra_state_attributes
+    assert len(attrs["hours"]) == 24
+    ten = attrs["hours"][10]
+    assert ten["hour"] == 10 and ten["datetime"].endswith("T10:00:00+00:00")
+    # The fixture has one point an hour where the integration has four.
+    assert ten["kwh"] == 0.05 and ten["p10_kwh"] == 0.04 and ten["p90_kwh"] == 0.06
+    assert attrs["p10_kwh"] < coordinator.data.summary.days[1].energy_kwh < attrs["p90_kwh"]
+    assert "lost_kwh" not in attrs
+    assert "hours" in sensor_mod.HeliosForecastSensor._unrecorded_attributes
+
+
+async def test_the_held_back_sensors_exist_only_with_a_limit(hass, coordinator) -> None:
+    for data, there in (({}, False), ({"export_limit_kw": 0}, True)):
+        entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id=f"limits_{there}")
+        hass.data[DOMAIN] = {entry.entry_id: coordinator}
+        added: list = []
+        await sensor_mod.async_setup_entry(hass, entry, added.extend)
+        assert (f"{entry.entry_id}_energy_today_lost" in {e.unique_id for e in added}) is there

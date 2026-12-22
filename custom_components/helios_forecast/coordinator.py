@@ -15,7 +15,7 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import partial
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, NamedTuple, Optional, Set
 
 from homeassistant.components.recorder import get_instance, history
 from homeassistant.components.recorder.models import StatisticMetaData
@@ -33,7 +33,9 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .config import (
+    BATTERY_ENTITIES,
     battery_from_config,
+    grid_limits_from_config,
     benchmark_enabled_from_config,
     inverter_max_w_from_config,
     layout_from_config,
@@ -42,9 +44,13 @@ from .config import (
     location_from_config,
     trend_anchor_hour_from_config,
     curtailment_entity_from_config,
+    BatteryConfig,
     CONF_BATTERY_CAPACITY_KWH,
+    CONF_BATTERY_CHARGE_SCHEDULE,
+    CONF_BATTERY_DISCHARGE_SCHEDULE,
     CONF_BATTERY_SOC_ENTITY,
     CONF_INVERTER_MAX_KW,
+    GridLimits,
 )
 from .checkup import (
     EntitySnapshot,
@@ -58,14 +64,16 @@ from .checkup import (
 from . import repairs
 from .archive import metadata as archive_metadata
 from .analog import build_library, enrich_archive_points, enrich_points
-from .curtailment import flag_curtailed, on_intervals_from_states
-from .battery import BatterySocPoint, project_battery_soc
+from .curtailment import FULL_SOC_PCT, flag_curtailed, on_intervals_from_states
+from .battery import BatterySocPoint, Step, Window, walk
 from .benchmark import DEFAULT_ENDPOINT, async_upload, build_payload
-from .consumption import ConsumptionProfile, build_consumption_profile, consumption_sources
+from .consumption import ConsumptionProfile, ConsumptionSources, build_consumption_profile, consumption_sources
 from .trend import TodayTrend, TrendReference, compute_trend, should_capture
 from .const import DOMAIN
 from .forecast import ForecastPoint, build_forecast_series, hardware_power_limit_w
+from .limits import hold_to_measured, hold_to_room, window_from_schedule
 from .openmeteo import (
+    LIGHT_MODELS,
     WeatherSeries,
     fetch_weather,
     is_continuous,
@@ -122,6 +130,19 @@ FORECAST_DAYS = 7
 # reserve floor. The PV forecast itself already reaches FORECAST_DAYS ahead, so this only uses
 # points already being fetched, nothing new to source.
 BATTERY_SOC_HORIZON_HOURS = 48.0
+# How long the forecast of a past hour is kept as it was issued, for whoever looks back at a day (#74).
+ISSUED_DAYS = 90
+ISSUED_SAVE_INTERVAL = timedelta(hours=1)
+
+
+class _BatteryPlan(NamedTuple):
+    """What the walk starts from: the battery (None without one), its level, and the programmed windows."""
+
+    battery: Optional[BatteryConfig]
+    start: float
+    profile: ConsumptionProfile
+    charging: Optional[Window]
+    discharging: Optional[Window]
 
 
 @dataclass
@@ -204,6 +225,14 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self._skill_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.day_ahead")
         self._day_ahead: Dict[date, float] = {}
         self._day_ahead_loaded = False
+        # What was forecast for each hour, as it stood when that hour began: hour (epoch seconds) -> Wh. The archive
+        # is rebuilt with today's knowledge, so it cannot say how the forecast of last Tuesday turned out.
+        self._issued_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.issued")
+        self._issued: Dict[int, float] = {}
+        self._issued_loaded = False
+        self._issued_saved_at: Optional[datetime] = None
+        # The last value each battery entity gave, so that one gone quiet does not change the battery's size.
+        self._battery_values: Dict[str, float] = {}
         # Last-logged reason the battery SoC projection was skipped, so _battery_off() warns once per reason.
         self._battery_off_logged: Optional[str] = None
         # Benchmark: the hour whose prediction was last handed to the collector, this integration's
@@ -342,6 +371,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             build_library, self._production_buckets, weather, lat, lon, layout, cap
         )
         final_cap = hardware_power_limit_w(layout, cap)
+        data = self._with_battery_entities(data)
+        limits = grid_limits_from_config(data)
         points = await self.hass.async_add_executor_job(
             enrich_points, points, analog_library, weather, lat, lon, now, final_cap
         )
@@ -351,6 +382,13 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self.elapsed_points = await self.hass.async_add_executor_job(
             enrich_archive_points, [p for p in points if p.t < now], analog_library, weather, lat, lon, final_cap
         )
+
+        # What the sun offers, before the installation's own limits: the benchmark scores the sky.
+        potential = points
+        battery_soc, steps = await self._battery_steps(data, points, now, limits)
+        if limits is not None:
+            points = hold_to_room(hold_to_measured(points, self._production_buckets), steps)
+            self.elapsed_points = hold_to_measured(self.elapsed_points, self._production_buckets)
 
         # The sensors read the same curve the card draws: clamped up to now, raw after it. "Now" always
         # falls inside a step that began in the past, so power_now used to answer from a raw elapsed
@@ -377,6 +415,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             self.archive_points = await self.hass.async_add_executor_job(
                 self._compute_archive_points, now_utc, weather, layout, lat, lon, cap, residual_map, analog_library
             )
+            if limits is not None:
+                self.archive_points = hold_to_measured(self.archive_points, self._production_buckets)
             self._forecast_stat_rows = await self.hass.async_add_executor_job(forecast_statistics, self.archive_points)
             self.write_forecast_statistics()
             self._last_archive_hour = archive_hour
@@ -390,7 +430,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         )
 
         trend = await self._today_trend(data, now, summary)
-        battery_soc = await self._project_battery_soc(data, points, now)
+        await self._keep_issued(summary, now_utc)
         if self._consumption_profile is not None:
             problems += check_consumption_coverage(self._consumption_profile.coverage)
         # The collector's verdict on this installation is re-stated on every refresh, not only on the
@@ -400,7 +440,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # What the history alone can tell has not been looked at yet: its issues stay as they are.
         self._publish_problems(problems, retire=self._history_ready)
         if self._history_ready:
-            await self._maybe_upload_benchmark(data, lat, lon, points, reliability, now_utc)
+            await self._maybe_upload_benchmark(data, lat, lon, potential, reliability, now_utc)
 
         return ForecastData(
             points=points,
@@ -424,7 +464,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         Greenwich the last local day ends after the final UTC hour of a FORECAST_DAYS window; one day of
         slack covers every offset, and build_forecast_series stops at the weather either way.
         """
-        place = f"{lat:.4f},{lon:.4f},{','.join(pick_models_for_location(lat, lon))}"
+        place = f"{lat:.4f},{lon:.4f},{','.join((*pick_models_for_location(lat, lon), *LIGHT_MODELS))}"
         await self._load_weather(place)
         if self._weather_place != place:
             # The home moved, or its models did. What is held belongs elsewhere, history included.
@@ -493,60 +533,128 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             WEATHER_SAVE_DELAY_S,
         )
 
-    async def _project_battery_soc(self, data, points, now) -> List[BatterySocPoint]:
-        """Project the battery SoC over the next BATTERY_SOC_HORIZON_HOURS, or [] when the feature can't run.
+    def _with_battery_entities(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The configuration with each battery value its entity gives in place of the number typed (#70).
 
-        Needs three things: the battery config (capacity + live SoC entity), a current SoC reading to
-        start from, and a consumption profile derived from the Energy dashboard. Any missing piece
-        leaves the projection off rather than guessing.
+        An entity that says nothing for now leaves its last value in force, and the number typed before it has
+        ever spoken: a battery does not change size because its integration is restarting.
+        """
+        out = dict(data)
+        for entity_key, number_key in BATTERY_ENTITIES:
+            entity_id = data.get(entity_key)
+            if not entity_id:
+                continue
+            state = self.hass.states.get(entity_id)
+            try:
+                value = float(state.state) if state is not None else math.nan
+            except ValueError:
+                value = math.nan
+            if math.isfinite(value) and value >= 0:
+                if state is not None and state.attributes.get("unit_of_measurement") == "Wh":
+                    value /= 1000.0
+                self._battery_values[entity_id] = value
+            if entity_id in self._battery_values:
+                out[number_key] = self._battery_values[entity_id]
+        return out
+
+    async def _battery_steps(
+        self, data: Dict[str, Any], points: List[ForecastPoint], now: datetime, limits: Optional[GridLimits]
+    ) -> tuple[List[BatterySocPoint], List[Step]]:
+        """The battery's projected level over BATTERY_SOC_HORIZON_HOURS, and every step of the walk it comes from.
+
+        Both empty when the walk has nothing to start from. The steps cover the whole forecast when the
+        installation has limits to apply; the published level keeps its two days, past which it says little.
+        """
+        plan = await self._battery_plan(data, now, limits)
+        if plan is None:
+            return [], []
+        steps = await self.hass.async_add_executor_job(
+            partial(
+                walk,
+                plan.battery,
+                plan.start,
+                points,
+                plan.profile,
+                now=now,
+                tz=dt_util.DEFAULT_TIME_ZONE,
+                horizon_hours=BATTERY_SOC_HORIZON_HOURS if limits is None else 24.0 * (FORECAST_DAYS + 1),
+                step_minutes=STEP_MINUTES,
+                limits=limits or GridLimits(),
+                charging=plan.charging,
+                discharging=plan.discharging,
+            )
+        )
+        end = now + timedelta(hours=BATTERY_SOC_HORIZON_HOURS)
+        level = [BatterySocPoint(t=s.t, soc=s.soc) for s in steps if s.t < end] if plan.battery is not None else []
+        return level, steps
+
+    async def _battery_plan(
+        self, data: Dict[str, Any], now: datetime, limits: Optional[GridLimits]
+    ) -> Optional[_BatteryPlan]:
+        """What the walk needs, or None, the reason logged, when a piece of it is missing.
+
+        The battery config (capacity + live SoC entity), a current SoC reading to start from, and a
+        consumption profile derived from the Energy dashboard. An installation without a battery but with
+        limits only needs the last. Any missing piece leaves the walk off rather than guessing.
         """
         battery = battery_from_config(data)
-        if battery is None:
-            return self._battery_off(
+        start = 0.0
+        if battery is None and limits is None:
+            self._battery_off(
                 "no battery is configured in the integration options (set the battery capacity and the "
                 "live SoC entity to enable it)",
                 not_applicable=True,
             )
-
-        soc_state = self.hass.states.get(battery.soc_entity)
-        if soc_state is None or soc_state.state in ("unknown", "unavailable"):
-            # Transient at startup or while the battery integration warms up. A state listener re-projects
-            # the moment the entity comes back (see async_setup_entry), so this is logged gently rather
-            # than as a misconfiguration.
-            return self._battery_off(f"the SoC entity {battery.soc_entity} is unavailable", transient=True)
-        try:
-            start_soc_frac = float(soc_state.state) / 100.0
-        except (TypeError, ValueError):
-            return self._battery_off(
-                f"the SoC entity {battery.soc_entity} reads '{soc_state.state}', which is not a 0-100 number"
-            )
+            return None
+        if battery is not None:
+            soc_state = self.hass.states.get(battery.soc_entity)
+            if soc_state is None or soc_state.state in ("unknown", "unavailable"):
+                # Transient at startup or while the battery integration warms up. A state listener re-projects
+                # the moment the entity comes back (see async_setup_entry), so this is logged gently rather
+                # than as a misconfiguration.
+                self._battery_off(f"the SoC entity {battery.soc_entity} is unavailable", transient=True)
+                return None
+            try:
+                start = float(soc_state.state) / 100.0
+            except (TypeError, ValueError):
+                self._battery_off(
+                    f"the SoC entity {battery.soc_entity} reads '{soc_state.state}', which is not a 0-100 number"
+                )
+                return None
 
         profile = await self._consumption_profile_for(now)
         if profile is None:
-            return self._battery_off(
+            self._battery_off(
                 "home consumption is not available yet from the Energy dashboard, so there is nothing to "
                 "discharge against"
             )
-
+            return None
         self._battery_off_logged = None
-        return await self.hass.async_add_executor_job(
-            partial(
-                project_battery_soc,
-                battery,
-                start_soc_frac,
-                points,
-                profile,
-                now=now,
-                tz=dt_util.DEFAULT_TIME_ZONE,
-                horizon_hours=BATTERY_SOC_HORIZON_HOURS,
-                step_minutes=STEP_MINUTES,
-            )
+        return _BatteryPlan(
+            battery,
+            start,
+            profile,
+            await self._schedule_window(data.get(CONF_BATTERY_CHARGE_SCHEDULE)),
+            await self._schedule_window(data.get(CONF_BATTERY_DISCHARGE_SCHEDULE)),
         )
 
-    def _battery_off(
-        self, reason: str, *, transient: bool = False, not_applicable: bool = False
-    ) -> List[BatterySocPoint]:
-        """Empty SoC projection, logging the reason once per distinct reason (re-armed on recovery) so a
+    async def _schedule_window(self, entity_id: Optional[str]) -> Optional[Window]:
+        """The week a schedule helper describes, as a test on an instant. Best-effort: a helper that was
+        deleted or does not answer leaves the battery following the house."""
+        if not entity_id:
+            return None
+        try:
+            answer = await self.hass.services.async_call(
+                "schedule", "get_schedule", {"entity_id": entity_id}, blocking=True, return_response=True
+            )
+            week = (answer or {}).get(entity_id)
+            return window_from_schedule(week) if isinstance(week, dict) else None
+        except Exception as err:  # noqa: BLE001 - see the docstring
+            _LOGGER.debug("Schedule %s could not be read: %s", entity_id, err)
+            return None
+
+    def _battery_off(self, reason: str, *, transient: bool = False, not_applicable: bool = False) -> None:
+        """No battery walk this time, logging the reason once per distinct reason (re-armed on recovery) so a
         steady 'off' does not spam the log. ``transient`` (SoC entity briefly unavailable; the state
         listener retries) and ``not_applicable`` (no battery configured) log at INFO; anything else is an
         actionable misconfiguration and logs at WARNING."""
@@ -558,7 +666,17 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             else:
                 _LOGGER.warning("Helios battery SoC projection is off: %s", reason)
             self._battery_off_logged = reason
-        return []
+
+    async def _energy_sources(self) -> Optional[ConsumptionSources]:
+        """The meters the Energy dashboard is set up with, None when it cannot be read."""
+        try:
+            from homeassistant.components.energy import async_get_manager
+
+            manager = await async_get_manager(self.hass)
+            return consumption_sources(manager.data)
+        except Exception as err:  # noqa: BLE001 - the SoC projection is best-effort, the forecast still renders
+            _LOGGER.warning("Helios battery projection: Energy dashboard unavailable, SoC skipped: %s", err)
+            return None
 
     async def _consumption_profile_for(self, now) -> Optional[ConsumptionProfile]:
         """Home consumption profile from the Energy dashboard, rebuilt at most once an hour.
@@ -576,16 +694,9 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             return self._consumption_profile
         self._last_consumption_hour = this_hour
 
-        try:
-            from homeassistant.components.energy import async_get_manager
-
-            manager = await async_get_manager(self.hass)
-            prefs = manager.data
-        except Exception as err:  # noqa: BLE001 - the SoC projection is best-effort, the forecast still renders
-            _LOGGER.warning("Helios battery projection: Energy dashboard unavailable, SoC skipped: %s", err)
+        sources = await self._energy_sources()
+        if sources is None:
             return self._consumption_profile
-
-        sources = consumption_sources(prefs)
         if not sources.signed:
             _LOGGER.warning(
                 "Helios battery projection: the Energy dashboard has no configured sources, so home "
@@ -700,6 +811,53 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 {"days": {d.isoformat(): kwh for d, kwh in sorted(self._day_ahead.items())}}
             )
         return self._day_ahead
+
+    async def _keep_issued(self, summary: ForecastSummary, now: datetime) -> None:
+        """Note what is forecast for each hour still to come, over and over until it begins, then no more.
+
+        Two days ahead, so a day Home Assistant spent switched off keeps the forecast it had been given. Never from
+        the uncorrected forecast of a starting Home Assistant.
+        """
+        if not self._issued_loaded:
+            stored = await self._issued_store.async_load()
+            hours = stored.get("hours") if isinstance(stored, dict) else None
+            for key, value in (hours if isinstance(hours, dict) else {}).items():
+                try:
+                    self._issued[int(key)] = float(value)
+                except (TypeError, ValueError):
+                    continue
+            self._issued_loaded = True
+        if not self._history_ready:
+            return
+        begins, ends = now.timestamp(), (now + timedelta(days=2)).timestamp()
+        for iso, wh in summary.wh_hours.items():
+            hour = datetime.fromisoformat(iso).timestamp()
+            if begins < hour <= ends:
+                self._issued[int(hour)] = round(wh, 1)
+        oldest = (now - timedelta(days=ISSUED_DAYS)).timestamp()
+        self._issued = {hour: wh for hour, wh in self._issued.items() if hour >= oldest}
+        if self._issued_saved_at is None or now - self._issued_saved_at >= ISSUED_SAVE_INTERVAL:
+            self._issued_saved_at = now
+            self._issued_store.async_delay_save(
+                lambda: {"hours": {str(hour): wh for hour, wh in sorted(self._issued.items())}}, WEATHER_SAVE_DELAY_S
+            )
+
+    def wh_hours_with_past(self) -> Dict[str, float]:
+        """The forecast by hour, the days gone by included, for the Energy dashboard (#74).
+
+        A past hour shows what was forecast when it began. Before this was kept, and for hours Home Assistant
+        missed altogether, the archive stands in: the forecast today's model would have made.
+        """
+        if self.data is None:
+            return {}
+        this_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+        out = {p.t.astimezone(dt_util.UTC).isoformat(): p.pv_w for p in self.archive_points if math.isfinite(p.pv_w)}
+        out.update(self.data.summary.wh_hours)
+        for hour, wh in self._issued.items():
+            moment = dt_util.utc_from_timestamp(hour)
+            if moment <= this_hour:
+                out[moment.isoformat()] = wh
+        return dict(sorted(out.items()))
 
     async def _today_trend(self, data, now, summary) -> TodayTrend:
         """Today's predicted total versus its frozen daily reference (default 06:00).
@@ -886,9 +1044,13 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         if not production:
             return production
         soc_max_by_start_ms = None
+        data = self._with_battery_entities(data)
         soc_entity = data.get(CONF_BATTERY_SOC_ENTITY) or None
-        cap = inverter_max_w_from_config(data)
-        if soc_entity and math.isfinite(cap):
+        limits = grid_limits_from_config(data)
+        battery = battery_from_config(data)
+        cap = min(inverter_max_w_from_config(data), limits.ac_w if limits is not None else math.inf)
+        limited_export = limits is not None and math.isfinite(limits.export_w)
+        if soc_entity and (math.isfinite(cap) or limited_export):
             try:
                 rows = await self._statistics(soc_entity, start, end, {"max"}, None)
                 soc_max_by_start_ms = {r["start"] * 1000.0: float(r["max"]) for r in rows if r.get("max") is not None}
@@ -913,9 +1075,37 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 on_intervals = on_intervals_from_states(states, start.timestamp() * 1000.0, end.timestamp() * 1000.0)
             except Exception as err:  # noqa: BLE001 - best-effort
                 _LOGGER.debug("Curtailment entity history unavailable: %s", err)
-        if soc_max_by_start_ms is None and not on_intervals:
+        exported = bought = None
+        if limited_export:
+            sources = await self._energy_sources()
+            if sources is not None:
+                exported = await self._grid_kwh(sources.grid_export, start, end)
+                bought = await self._grid_kwh(sources.grid_import, start, end)
+        if soc_max_by_start_ms is None and not on_intervals and exported is None and bought is None:
             return production
-        return flag_curtailed(production, soc_max_by_start_ms=soc_max_by_start_ms, cap_w=cap, on_intervals=on_intervals)
+        return flag_curtailed(
+            production,
+            soc_max_by_start_ms=soc_max_by_start_ms,
+            cap_w=cap,
+            on_intervals=on_intervals,
+            # A battery told to stop at 80 % is full at 80 %.
+            full_soc_pct=min(FULL_SOC_PCT, battery.max_soc_frac * 100.0 - 2.0) if battery is not None else FULL_SOC_PCT,
+            export_limit_w=limits.export_w if limits is not None else None,
+            export_kwh_by_start_ms=exported,
+            import_kwh_by_start_ms=bought,
+            has_battery=bool(soc_entity),
+        )
+
+    async def _grid_kwh(self, stat_ids: List[str], start: datetime, end: datetime) -> Optional[Dict[float, float]]:
+        """The energy these meters counted together, hour by hour, None when none of them answers."""
+        total: Dict[float, float] = {}
+        for stat_id in stat_ids:
+            try:
+                for bucket in await self._fetch_change_buckets(stat_id, start, end):
+                    total[bucket.start_ms] = total.get(bucket.start_ms, 0.0) + bucket.kwh
+            except Exception as err:  # noqa: BLE001 - best-effort, like every other curtailment signal
+                _LOGGER.debug("Grid meter history unavailable for %s: %s", stat_id, err)
+        return total or None
 
     async def _statistics(self, stat_id, start, end, types, units):
         result = await get_instance(self.hass).async_add_executor_job(

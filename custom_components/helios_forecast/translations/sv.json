@@ -30,7 +30,7 @@
           "production_entity": "En kumulativ energisensor (kWh), t.ex. växelriktarens eller elmätarens totala produktion. En effektsensor (W) fungerar inte: den saknar långtidsstatistik för summan, så inlärningen och tillförlitlighetsindexet skulle förbli avstängda.",
           "battery_soc_entity": "Fyll i kapaciteten och den här sensorn för att slå på laddningsnivåprojektionen. Hemförbrukningen hämtas från din Energi-panel, så ingen sensor behövs här.",
           "curtailment_entity": "På så länge växelriktaren hålls tillbaka av ett skäl som himlen inte förklarar: fullt batteri, nollexport, nätgräns. De markerade timmarna lärs inte in som låg produktion. Utan den upptäcks ett fullt batteri ändå via laddningsnivåsensorn och växelriktartaket.",
-          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fler värden går bra, jämnt fördelade: 360 betyder ett per grad."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Latitud för denna rad (valfritt)",
           "longitude": "Longitud för denna rad (valfritt)",
           "add_another": "Lägg till ytterligare en panelrad",
-          "horizon_profile": "Horisontprofil (valfritt, 24 kommateckenseparerade hinderhöjdsvinklar)"
+          "horizon_profile": "Horisontprofil (valfritt, 24 kommateckenseparerade hinderhöjdsvinklar)",
+          "in_series_with_previous": "Seriekopplad med föregående linje"
+        },
+        "data_description": {
+          "in_series_with_previous": "De två linjerna bildar en enda sträng på en växelriktaringång: den minst belysta håller då tillbaka den andra."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Redigera inställningar (plats, växelriktare, produktionssensor, batteri, begränsningssignal)",
           "lines": "Redigera panelrader",
+          "limits": "Gränser och batteridetaljer",
           "benchmark": "Delta i gemenskapens jämförelse"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "En kumulativ energisensor (kWh), t.ex. växelriktarens eller elmätarens totala produktion. En effektsensor (W) fungerar inte: den saknar långtidsstatistik för summan, så inlärningen och tillförlitlighetsindexet skulle förbli avstängda.",
           "battery_soc_entity": "Fyll i kapaciteten och den här sensorn för att slå på laddningsnivåprojektionen. Hemförbrukningen hämtas från din Energi-panel, så ingen sensor behövs här.",
           "curtailment_entity": "På så länge växelriktaren hålls tillbaka av ett skäl som himlen inte förklarar: fullt batteri, nollexport, nätgräns. De markerade timmarna lärs inte in som låg produktion. Utan den upptäcks ett fullt batteri ändå via laddningsnivåsensorn och växelriktartaket.",
-          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fler värden går bra, jämnt fördelade: 360 betyder ett per grad."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Longitud för denna rad (valfritt)",
           "remove_this_line": "Ta bort denna panelrad",
           "add_another": "Lägg till ytterligare en panelrad",
-          "horizon_profile": "Horisontprofil (valfritt, 24 kommateckenseparerade hinderhöjdsvinklar)"
+          "horizon_profile": "Horisontprofil (valfritt, 24 kommateckenseparerade hinderhöjdsvinklar)",
+          "in_series_with_previous": "Seriekopplad med föregående linje"
+        },
+        "data_description": {
+          "in_series_with_previous": "De två linjerna bildar en enda sträng på en växelriktaringång: den minst belysta håller då tillbaka den andra."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: gränser och batteridetaljer",
+        "description": "För anläggningar som begränsas, eller där batteriets inställningar ändras. Lämna allt tomt om det inte gäller dig.",
+        "data": {
+          "export_limit_kw": "Gräns för export till nätet (kW, 0 = ingen export tillåten)",
+          "ac_limit_kw": "Växelriktarens AC-gräns (kW, valfritt)",
+          "battery_max_soc": "Batteriets högsta laddningsnivå (%, valfritt)",
+          "battery_capacity_entity": "Batterikapacitet från en entitet (valfritt)",
+          "battery_min_soc_entity": "Batterireserv från en entitet (valfritt)",
+          "battery_max_soc_entity": "Högsta laddningsnivå från en entitet (valfritt)",
+          "battery_charge_schedule": "Timmar med tvingad laddning (schema, valfritt)",
+          "battery_discharge_schedule": "Timmar med tvingad urladdning (schema, valfritt)"
+        },
+        "data_description": {
+          "export_limit_kw": "Prognosen begränsas då till det som huset, batteriet och nätet kan ta emot, och förlusten visas för sig. Den använder nätmätarna i din Energi-panel. Lämna tomt om inget begränsar din export.",
+          "battery_charge_schedule": "Skapa en schemahjälpare i Home Assistant med dina billiga eller fria timmar och välj den här."
         }
       },
       "benchmark": {

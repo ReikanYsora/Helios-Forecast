@@ -7,6 +7,7 @@ or under pytest.
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -166,6 +167,21 @@ def test_weighted_fallback_on_empty_layout() -> None:
 def test_weighted_night_is_zero() -> None:
     layout = _layout()
     assert compute_pv_power_weighted(_NIGHT, _LAT, _LON, _sample(), layout) == 0.0
+
+
+def test_lines_in_series_all_deliver_what_the_weaker_does() -> None:
+    """One string over two faces of a roof (#48): the current of its least lit panels runs through all of them."""
+    north = PanelOrientation(tilt_deg=30, azimuth_deg=0)
+    layout = _layout(orientations=[_SOUTH, _EAST, north], shares=[0.4, 0.3, 0.3], coords=[None] * 3)
+    free = compute_pv_power_per_array(_NOON, _LAT, _LON, _sample(), layout)
+    chained = replace(layout, in_series=[False, True, False])
+    got = compute_pv_power_per_array(_NOON, _LAT, _LON, _sample(), chained)
+    assert free[0] > free[1]
+    assert got == [free[1], free[1], free[2]]
+    assert (
+        compute_pv_power_per_array(_NOON, _LAT, _LON, _sample(), replace(layout, in_series=[True, False, False]))
+        == free
+    )
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@
           "production_entity": "Un senzor de energie cumulată (kWh), de ex. producția totală a invertorului sau a contorului. Un senzor de putere (W) nu va funcționa: nu are statistici de sumă pe termen lung, așa că învățarea și indicele de fiabilitate ar rămâne inactive.",
           "battery_soc_entity": "Completați capacitatea și acest senzor pentru a activa proiecția stării de încărcare. Consumul casei este preluat din tabloul de bord Energie, aici nu este nevoie de niciun senzor.",
           "curtailment_entity": "Activ cât timp invertorul este limitat dintr-un motiv pe care cerul nu îl explică: baterie plină, export zero, limită de rețea. Orele marcate nu sunt învățate ca producție scăzută. Fără el, o baterie plină este detectată oricum din senzorul de stare de încărcare și plafonul invertorului.",
-          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sunt acceptate mai multe valori, la intervale egale: 360 înseamnă una pe grad."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Latitudine pentru această linie (opțional)",
           "longitude": "Longitudine pentru această linie (opțional)",
           "add_another": "Adaugă altă linie de panouri",
-          "horizon_profile": "Profil orizont (opțional, 24 unghiuri de elevație a obstacolelor separate prin virgulă)"
+          "horizon_profile": "Profil orizont (opțional, 24 unghiuri de elevație a obstacolelor separate prin virgulă)",
+          "in_series_with_previous": "Legată în serie cu linia precedentă"
+        },
+        "data_description": {
+          "in_series_with_previous": "Cele două linii formează un singur șir pe o intrare a invertorului: cea mai slab luminată o frânează atunci pe cealaltă."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Editați setările (locație, invertor, senzor de producție, baterie, semnal de limitare)",
           "lines": "Editează liniile de panouri",
+          "limits": "Limite și detalii despre baterie",
           "benchmark": "Participă la testul comunității"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Un senzor de energie cumulată (kWh), de ex. producția totală a invertorului sau a contorului. Un senzor de putere (W) nu va funcționa: nu are statistici de sumă pe termen lung, așa că învățarea și indicele de fiabilitate ar rămâne inactive.",
           "battery_soc_entity": "Completați capacitatea și acest senzor pentru a activa proiecția stării de încărcare. Consumul casei este preluat din tabloul de bord Energie, aici nu este nevoie de niciun senzor.",
           "curtailment_entity": "Activ cât timp invertorul este limitat dintr-un motiv pe care cerul nu îl explică: baterie plină, export zero, limită de rețea. Orele marcate nu sunt învățate ca producție scăzută. Fără el, o baterie plină este detectată oricum din senzorul de stare de încărcare și plafonul invertorului.",
-          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sunt acceptate mai multe valori, la intervale egale: 360 înseamnă una pe grad."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Longitudine pentru această linie (opțional)",
           "remove_this_line": "Elimină această linie de panouri",
           "add_another": "Adaugă altă linie de panouri",
-          "horizon_profile": "Profil orizont (opțional, 24 unghiuri de elevație a obstacolelor separate prin virgulă)"
+          "horizon_profile": "Profil orizont (opțional, 24 unghiuri de elevație a obstacolelor separate prin virgulă)",
+          "in_series_with_previous": "Legată în serie cu linia precedentă"
+        },
+        "data_description": {
+          "in_series_with_previous": "Cele două linii formează un singur șir pe o intrare a invertorului: cea mai slab luminată o frânează atunci pe cealaltă."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: limite și detalii despre baterie",
+        "description": "Pentru instalații limitate sau ale căror setări de baterie se schimbă. Lăsați totul gol dacă nu este cazul dumneavoastră.",
+        "data": {
+          "export_limit_kw": "Limita de injecție în rețea (kW, 0 = fără injecție)",
+          "ac_limit_kw": "Limita de ieșire AC a invertorului (kW, opțional)",
+          "battery_max_soc": "Starea maximă de încărcare a bateriei (%, opțional)",
+          "battery_capacity_entity": "Capacitatea bateriei, dintr-o entitate (opțional)",
+          "battery_min_soc_entity": "Rezerva bateriei, dintr-o entitate (opțional)",
+          "battery_max_soc_entity": "Starea maximă de încărcare, dintr-o entitate (opțional)",
+          "battery_charge_schedule": "Ore de încărcare forțată (program, opțional)",
+          "battery_discharge_schedule": "Ore de descărcare forțată (program, opțional)"
+        },
+        "data_description": {
+          "export_limit_kw": "Prognoza este limitată la ceea ce pot prelua casa, bateria și rețeaua, iar pierderea este afișată separat. Folosește contoarele de rețea din panoul Energie. Lăsați gol dacă nimic nu limitează injecția.",
+          "battery_charge_schedule": "Creați în Home Assistant un ajutor de tip program cu orele ieftine sau gratuite și alegeți-l aici."
         }
       },
       "benchmark": {

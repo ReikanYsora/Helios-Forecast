@@ -35,7 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.const import Platform
     from homeassistant.helpers import issue_registry as ir
 
-    from . import archive, services, websocket
+    from . import archive, export, services, websocket
     from .config import CONF_BATTERY_SOC_ENTITY
     from .coordinator import HeliosForecastCoordinator
 
@@ -132,6 +132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     websocket.async_register(hass)
     services.async_register_services(hass)
+    export.async_register(hass)
     return True
 
 
@@ -212,7 +213,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     get_instance(hass).async_clear_statistics(
         [external_statistic_id(entry.entry_id, key) for key, _unit, _name in ARCHIVED_SERIES]
     )
-    for name in ("trend", "day_ahead", "weather"):
+    for name in ("trend", "day_ahead", "weather", "issued"):
         await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.{name}").async_remove()
 
 

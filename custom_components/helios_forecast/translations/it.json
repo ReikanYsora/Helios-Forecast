@@ -30,7 +30,7 @@
           "production_entity": "Un sensore di energia cumulativa (kWh), ad es. la produzione totale dell'inverter o del contatore. Un sensore di potenza (W) non funzionerà: non ha statistiche di somma a lungo termine, quindi l'apprendimento e l'indice di affidabilità resterebbero inattivi.",
           "battery_soc_entity": "Compila la capacità e questo sensore per attivare la proiezione dello stato di carica. Il consumo di casa è preso dalla dashboard Energia, qui non serve alcun sensore.",
           "curtailment_entity": "Attivo finché l'inverter è limitato per un motivo che il cielo non spiega: batteria piena, immissione zero, limite di rete. Le ore che segnala non vengono apprese come produzione bassa. Senza di esso, una batteria piena viene comunque rilevata dal sensore di stato di carica e dal tetto dell'inverter.",
-          "horizon_profile": "Profilo fisico di ombreggiamento dell'orizzonte a 360° come 24 angoli di elevazione degli ostacoli in gradi (da 0 a 90), campionati in senso orario a intervalli di azimut di 15° a partire dal Nord (0°): il 1° valore è a 0° (Nord), il 7° è a 90° (Est), il 13° è a 180° (Sud), il 19° è a 270° (Ovest). Inserire come valori separati da virgole (es. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profilo fisico di ombreggiamento dell'orizzonte a 360° come 24 angoli di elevazione degli ostacoli in gradi (da 0 a 90), campionati in senso orario a intervalli di azimut di 15° a partire dal Nord (0°): il 1° valore è a 0° (Nord), il 7° è a 90° (Est), il 13° è a 180° (Sud), il 19° è a 270° (Ovest). Inserire come valori separati da virgole (es. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sono accettati più valori, a intervalli regolari: 360 significa uno per grado."
         }
       },
       "line": {
@@ -45,7 +45,11 @@
           "latitude": "Latitudine per questa linea (opzionale)",
           "longitude": "Longitudine per questa linea (opzionale)",
           "add_another": "Aggiungi un'altra stringa di pannelli",
-          "horizon_profile": "Profilo dell'orizzonte (opzionale, 24 angoli di elevazione ostacolo separati da virgole)"
+          "horizon_profile": "Profilo dell'orizzonte (opzionale, 24 angoli di elevazione ostacolo separati da virgole)",
+          "in_series_with_previous": "Collegata in serie con la linea precedente"
+        },
+        "data_description": {
+          "in_series_with_previous": "Le due linee formano una sola stringa su un ingresso dell'inverter: quella meno illuminata frena allora l'altra."
         }
       }
     }
@@ -58,6 +62,7 @@
         "menu_options": {
           "settings": "Modifica impostazioni (posizione, inverter, sensore di produzione, batteria, segnale di limitazione)",
           "lines": "Modifica le stringhe di pannelli",
+          "limits": "Limiti e dettagli della batteria",
           "benchmark": "Partecipare al benchmark della comunità"
         }
       },
@@ -82,7 +87,7 @@
           "production_entity": "Un sensore di energia cumulativa (kWh), ad es. la produzione totale dell'inverter o del contatore. Un sensore di potenza (W) non funzionerà: non ha statistiche di somma a lungo termine, quindi l'apprendimento e l'indice di affidabilità resterebbero inattivi.",
           "battery_soc_entity": "Compila la capacità e questo sensore per attivare la proiezione dello stato di carica. Il consumo di casa è preso dalla dashboard Energia, qui non serve alcun sensore.",
           "curtailment_entity": "Attivo finché l'inverter è limitato per un motivo che il cielo non spiega: batteria piena, immissione zero, limite di rete. Le ore che segnala non vengono apprese come produzione bassa. Senza di esso, una batteria piena viene comunque rilevata dal sensore di stato di carica e dal tetto dell'inverter.",
-          "horizon_profile": "Profilo fisico di ombreggiamento dell'orizzonte a 360° come 24 angoli di elevazione degli ostacoli in gradi (da 0 a 90), campionati in senso orario a intervalli di azimut di 15° a partire dal Nord (0°): il 1° valore è a 0° (Nord), il 7° è a 90° (Est), il 13° è a 180° (Sud), il 19° è a 270° (Ovest). Inserire come valori separati da virgole (es. 0, 0, 0, 10, 15, 20, 15, 10, 0...)."
+          "horizon_profile": "Profilo fisico di ombreggiamento dell'orizzonte a 360° come 24 angoli di elevazione degli ostacoli in gradi (da 0 a 90), campionati in senso orario a intervalli di azimut di 15° a partire dal Nord (0°): il 1° valore è a 0° (Nord), il 7° è a 90° (Est), il 13° è a 180° (Sud), il 19° è a 270° (Ovest). Inserire come valori separati da virgole (es. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sono accettati più valori, a intervalli regolari: 360 significa uno per grado."
         }
       },
       "lines": {
@@ -98,7 +103,29 @@
           "longitude": "Longitudine per questa linea (opzionale)",
           "remove_this_line": "Rimuovi questa stringa di pannelli",
           "add_another": "Aggiungi un'altra stringa di pannelli",
-          "horizon_profile": "Profilo dell'orizzonte (opzionale, 24 angoli di elevazione ostacolo separati da virgole)"
+          "horizon_profile": "Profilo dell'orizzonte (opzionale, 24 angoli di elevazione ostacolo separati da virgole)",
+          "in_series_with_previous": "Collegata in serie con la linea precedente"
+        },
+        "data_description": {
+          "in_series_with_previous": "Le due linee formano una sola stringa su un ingresso dell'inverter: quella meno illuminata frena allora l'altra."
+        }
+      },
+      "limits": {
+        "title": "Helios Forecast: limiti e dettagli della batteria",
+        "description": "Per impianti limitati, o con impostazioni della batteria che cambiano nel tempo. Lascia tutto vuoto se non ti riguarda.",
+        "data": {
+          "export_limit_kw": "Limite di immissione in rete (kW, 0 = nessuna immissione)",
+          "ac_limit_kw": "Limite di uscita AC dell'inverter (kW, opzionale)",
+          "battery_max_soc": "Stato di carica massimo della batteria (%, opzionale)",
+          "battery_capacity_entity": "Capacità della batteria, da un'entità (opzionale)",
+          "battery_min_soc_entity": "Riserva della batteria, da un'entità (opzionale)",
+          "battery_max_soc_entity": "Stato di carica massimo, da un'entità (opzionale)",
+          "battery_charge_schedule": "Ore di carica forzata (pianificazione, opzionale)",
+          "battery_discharge_schedule": "Ore di scarica forzata (pianificazione, opzionale)"
+        },
+        "data_description": {
+          "export_limit_kw": "La previsione viene quindi limitata a ciò che casa, batteria e rete possono assorbire, e quanto si perde è mostrato a parte. Usa i contatori di rete della tua dashboard Energia. Lascia vuoto se nulla limita la tua immissione.",
+          "battery_charge_schedule": "Crea in Home Assistant un aiutante Pianificazione con le tue ore economiche o gratuite e sceglilo qui."
         }
       },
       "benchmark": {
