@@ -33,7 +33,6 @@ WIND_COOLING_K = 1.5
 GAMMA_PMP_PER_C = -0.0035
 STC_REF_C = 25.0
 
-# Snow-cover derate.
 
 Tracker = str  # 'dual-axis' | 'single-axis-h' | 'single-axis-v'
 

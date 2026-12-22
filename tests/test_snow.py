@@ -21,7 +21,7 @@ from custom_components.helios_forecast.solar.snow import (
 DAY = 24
 
 
-def _after_a_fall(days: int, tilt: float, *, air: float = 2.0, sun: float = 0.0, fall: float = 5.0) -> list[float]:
+def _after_a_fall(days: int, tilt: float, *, air: float = 0.1, sun: float = 0.0, fall: float = 5.0) -> list[float]:
     """A dry, then one snowy hour, then ``days`` of ground that stays white."""
     n = 1 + days * DAY
     return snow_factors([0.0, fall] + [0.0] * (n - 1), [0.0] + [0.05] * n, [air] * (n + 1), [sun] * (n + 1), tilt)
@@ -41,6 +41,23 @@ def test_pitched_panels_clear_within_days_while_the_ground_stays_white() -> None
     day_one = [_after_a_fall(1, tilt)[-1] for tilt in (0.0, 10.0, 30.0, 45.0, 80.0)]
     assert day_one == sorted(day_one) and len(set(day_one)) == 5  # the steeper, the sooner
     assert day_one[0] == SNOW_MIN_FACTOR  # a flat panel waits for the thaw
+
+
+def test_a_thaw_clears_a_flat_panel_too() -> None:
+    """Found in review: with sliding alone, ten days at +8 degC left a flat roof covered while the ground was white."""
+    deep = {"fall": 20.0}
+    assert _after_a_fall(1, 0.0, air=8.0, **deep)[-1] == 1.0
+    assert _after_a_fall(1, 0.0, air=1.0, **deep)[-1] == SNOW_MIN_FACTOR
+    assert _after_a_fall(6, 0.0, air=1.0, **deep)[-1] == 1.0
+    assert _after_a_fall(10, 0.0, air=-1.0, **deep)[-1] == SNOW_MIN_FACTOR
+    white = [0.2] * (3 * DAY)  # and so does a history that begins on white ground
+    assert snow_factors([0.0] * len(white), white, [6.0] * len(white), [0.0] * len(white), 0.0)[-1] == 1.0
+
+
+def test_a_tracker_sheds_like_a_steep_panel() -> None:
+    weather = _weather()
+    parked = PvLayout([PanelOrientation(0.0, 180.0, "dual")], [1.0], [None], 10.0)
+    assert layout_snow_factors(weather, parked) == layout_snow_factors(weather, _layout(45.0))
 
 
 def test_snow_holds_in_the_cold_and_slides_in_the_sun() -> None:
@@ -93,7 +110,7 @@ def _weather(hours: int = 5 * DAY) -> WeatherSeries:
         shortwave=[300.0] * hours,
         direct=[200.0] * hours,
         diffuse=[100.0] * hours,
-        temp=[2.0] * hours,
+        temp=[0.1] * hours,
         wind=[5.0] * hours,
         snow=[0.0] + [0.08] * (hours - 1),
         snowfall=[0.0, 8.0] + [0.0] * (hours - 2),

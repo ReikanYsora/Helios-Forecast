@@ -23,9 +23,11 @@ The "returned no weather data" lines (#67, #77, #78, #89) came largely from that
 ### Fixed: snow on the ground is not snow on the panels (#103)
 
 One centimetre of snow around the house was enough to hold the forecast down for weeks, on roofs that had shed
-theirs in two days. Each line of panels now carries its own cover: a snowfall covers it, and the snow slides off in
-mild or sunny hours, faster the steeper the panels. Hours under snow no longer count in the learning. Flat panels
-still wait for the thaw. Thank you to those who posted their figures day by day: they are what this was checked against.
+theirs in two days. Each line of panels now carries its own cover: a snowfall covers it, the snow slides off in mild or
+sunny hours, faster the steeper the panels, and melts where it does not slide. Hours under snow no longer count in the
+learning. Checked on ninety installations of the benchmark: the forecast is far too low on a third fewer snowy days. It is
+not perfect: when snow really stays on, it will now be too high a little more often. Thank you to those who posted their
+figures day by day, that is where this started.
 
 ### Fixed: starting up
 
