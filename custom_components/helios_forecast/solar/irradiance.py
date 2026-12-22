@@ -34,10 +34,6 @@ GAMMA_PMP_PER_C = -0.0035
 STC_REF_C = 25.0
 
 # Snow-cover derate.
-SNOW_COVER_M = 0.01
-SNOW_MELT_LO_C = 0.0
-SNOW_MELT_HI_C = 4.0
-SNOW_MIN_FACTOR = 0.1
 
 Tracker = str  # 'dual-axis' | 'single-axis-h' | 'single-axis-v'
 
@@ -85,15 +81,6 @@ def thermal_derating(cell_temp_c: float) -> float:
     if not math.isfinite(cell_temp_c):
         return 1.0
     return max(0.6, 1.0 + GAMMA_PMP_PER_C * (cell_temp_c - STC_REF_C))
-
-
-def snow_cover_factor(snow_depth_m: Optional[float], air_temp_c: Optional[float]) -> float:
-    """Snow-cover derate in [SNOW_MIN_FACTOR, 1]. Unknown air is treated as cold."""
-    if snow_depth_m is None or not math.isfinite(snow_depth_m) or snow_depth_m < SNOW_COVER_M:
-        return 1.0
-    t = SNOW_MELT_LO_C if (air_temp_c is None or not math.isfinite(air_temp_c)) else air_temp_c
-    melt = max(0.0, min(1.0, (t - SNOW_MELT_LO_C) / (SNOW_MELT_HI_C - SNOW_MELT_LO_C)))
-    return SNOW_MIN_FACTOR + (1.0 - SNOW_MIN_FACTOR) * melt
 
 
 def _supplied(value: Optional[float]) -> TypeGuard[float]:

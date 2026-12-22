@@ -146,7 +146,7 @@ def test_build_forecast_watts_mapping_and_cap() -> None:
     )
     assert len(points) == 24
     for p in points:
-        sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3, snow=0)
+        sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3)
         pct = compute_pv_power_weighted(p.t, _LAT, _LON, sample, layout)
         expected = min(cap, max(0.0, pct * k))  # snow factor is 1 here
         assert abs(p.pv_w - expected) < 1e-9
@@ -174,7 +174,7 @@ def test_per_line_inverter_cap_clips_each_array_before_summing() -> None:
     assert len(points) == 24
     saw_clip = False
     for p in points:
-        sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3, snow=0)
+        sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3)
         pcts = compute_pv_power_per_array(p.t, _LAT, _LON, sample, layout)
         watts = [pcts[i] * layout.shares[i] * layout.total_kwp * 10.0 for i in range(len(pcts))]  # snow factor 1
         expected = min(east_cap, max(0.0, watts[0])) + max(0.0, watts[1])
@@ -241,7 +241,7 @@ def test_orientation_less_layout_uses_single_element_fallback() -> None:
     points = build_forecast_series(weather, layout, _LAT, _LON, start=start, end=end, step_minutes=60)
     assert len(points) == 1
     p = points[0]
-    sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3, snow=0)
+    sample = WeatherSample(cloud=20, ghi=500, direct=350, diffuse=120, temp=18, wind=3)
     pcts = compute_pv_power_per_array(p.t, _LAT, _LON, sample, layout)
     assert len(pcts) == 1
     expected = max(0.0, pcts[0] * layout.total_kwp * 10.0)

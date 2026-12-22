@@ -4,14 +4,14 @@ Thin transport over ``/v1/forecast``. Hourly cloud layers
 (``cloud_cover_low/mid/high``, fused into one weighted cover),
 ``shortwave_radiation_instant``, ``direct_radiation_instant``,
 ``diffuse_radiation_instant``, ``temperature_2m``, ``wind_speed_10m``,
-``snow_depth``. Values are the per-hour median across
+``snow_depth``, ``snowfall``. Values are the per-hour median across
 ``pick_models_for_location`` (a regional high-resolution model paired with a
 global one). A second, best-effort call over a
 wider model ensemble adds only the cross-model cloud spread, a
 forecast-uncertainty signal.
 
 No unit parameters are sent, so Open-Meteo returns its defaults (W/m2 for
-irradiance, degC, snow depth in metres). URL construction and parsing are pure
+irradiance, degC, snow depth in metres, snowfall in centimetres). URL construction and parsing are pure
 functions, testable without a network or aiohttp; the async fetchers take a
 caller-provided session (HA's shared aiohttp client).
 """
@@ -63,7 +63,7 @@ _HISTORY_DAYS = 14
 WEATHER_HOURLY = (
     "cloud_cover_low,cloud_cover_mid,cloud_cover_high,"
     "shortwave_radiation_instant,direct_radiation_instant,diffuse_radiation_instant,"
-    "temperature_2m,wind_speed_10m,snow_depth"
+    "temperature_2m,wind_speed_10m,snow_depth,snowfall"
 )
 # The ensemble spread call needs only the aggregate cover to measure model disagreement.
 WEATHER_SPREAD_HOURLY = "cloud_cover"
@@ -149,13 +149,16 @@ class WeatherSeries:
     diffuse: list[float]  # W/m2 on the horizontal
     temp: list[float]  # degC
     wind: list[float]  # Open-Meteo default (km/h)
-    snow: list[float]  # snow depth, metres
+    snow: list[float]  # snow depth on the ground, metres
     # Per-hour standard deviation of cloud cover across the ensemble models (model disagreement),
     # overlaid from the best-effort ensemble call. Empty when that call yielded nothing. Read as a
     # forecast-uncertainty signal by the reliability index.
     # None where the ensemble said nothing about an hour, never 0.0: a missing answer is not the
     # models agreeing perfectly, and the reliability index reads this as agreement.
     cloud_spread: list[Optional[float]] = field(default_factory=list)
+    # Snow fallen during the hour that ends at each time, centimetres. It decides what is on the panels
+    # (solar/snow.py); the depth above only says what is on the ground.
+    snowfall: list[Optional[float]] = field(default_factory=list)
 
 
 def build_weather_url(
@@ -269,6 +272,7 @@ def parse_weather(payload: dict[str, Any]) -> WeatherSeries | None:
         temp=fuse("temperature_2m"),
         wind=fuse("wind_speed_10m"),
         snow=fuse("snow_depth"),
+        snowfall=fuse("snowfall"),
         # Baseline zero spread aligned to times; the ensemble call overlays the real cross-model spread.
         cloud_spread=[None] * n,
     )
@@ -315,7 +319,7 @@ def _overlay_cloud_spread(
     return replace(series, cloud_spread=[by_time.get(t) for t in series.times])
 
 
-_SERIES_FIELDS = ("cloud", "shortwave", "direct", "diffuse", "temp", "wind", "snow", "cloud_spread")
+_SERIES_FIELDS = ("cloud", "shortwave", "direct", "diffuse", "temp", "wind", "snow", "cloud_spread", "snowfall")
 
 
 def merge_weather(held: WeatherSeries | None, fresh: WeatherSeries, start: datetime) -> WeatherSeries:

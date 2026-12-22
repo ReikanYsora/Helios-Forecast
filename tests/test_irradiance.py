@@ -26,7 +26,6 @@ from custom_components.helios_forecast.solar.irradiance import (  # noqa: E402
     _incidence_modifier,
     cell_temperature_c,
     compute_pv_power,
-    snow_cover_factor,
 )
 
 _FIXTURES = json.loads((_REPO_ROOT / "tests" / "fixtures" / "pv_power.json").read_text())
@@ -87,19 +86,9 @@ def test_bounds() -> None:
         assert 0.0 <= got <= 100.0
 
 
-def test_snow_cover_factor() -> None:
-    assert snow_cover_factor(None, 1.0) == 1.0  # no snow series
-    assert snow_cover_factor(0.005, -5.0) == 1.0  # below 1 cm: a dusting, no cover
-    assert snow_cover_factor(0.20, -5.0) == 0.1  # deep snow, freezing: fully covered (min factor)
-    assert snow_cover_factor(0.20, None) == 0.1  # unknown air treated as cold
-    assert snow_cover_factor(0.20, 4.0) == 1.0  # warm enough to have shed
-    assert abs(snow_cover_factor(0.20, 2.0) - (0.1 + 0.9 * 0.5)) < 1e-12  # mid-melt ramp
-
-
 if __name__ == "__main__":
     test_parity_against_typescript()
     test_bounds()
-    test_snow_cover_factor()
     max_err = max(
         abs(
             compute_pv_power(

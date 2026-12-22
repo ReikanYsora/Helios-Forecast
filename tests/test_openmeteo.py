@@ -66,7 +66,7 @@ def test_weather_url_uses_picker_and_layers() -> None:
         f"{_BASE}?latitude=48.8566&longitude=2.3522"
         "&hourly=cloud_cover_low,cloud_cover_mid,cloud_cover_high,"
         "shortwave_radiation_instant,direct_radiation_instant,diffuse_radiation_instant,"
-        "temperature_2m,wind_speed_10m,snow_depth"
+        "temperature_2m,wind_speed_10m,snow_depth,snowfall"
         "&models=meteofrance_seamless,ecmwf_ifs025"
         "&past_days=0&forecast_days=7&timezone=UTC"
     )

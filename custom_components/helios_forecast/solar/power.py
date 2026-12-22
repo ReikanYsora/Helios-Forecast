@@ -24,7 +24,6 @@ class WeatherSample:
     diffuse: Optional[float] = None
     temp: Optional[float] = None
     wind: Optional[float] = None
-    snow: Optional[float] = None
 
 
 @dataclass(frozen=True)

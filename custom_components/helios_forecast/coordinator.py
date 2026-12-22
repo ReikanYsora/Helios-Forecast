@@ -87,6 +87,7 @@ from .statistics import (
     observed_snapshot,
     weather_forecast_series,
 )
+from .solar.snow import snowy_hours
 from .solar.residual import (
     LEARN_DAYS,
     ProductionBucket,
@@ -857,7 +858,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 diffuse=weather.diffuse,
                 temp=weather.temp,
                 wind=weather.wind,
-                snow=weather.snow,
+                snowy=snowy_hours(weather, layout),
                 now_ms=now.timestamp() * 1000.0,
             ),
         )

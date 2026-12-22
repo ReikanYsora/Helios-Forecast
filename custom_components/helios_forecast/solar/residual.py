@@ -19,11 +19,10 @@ Pure, no Home Assistant imports.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from .irradiance import snow_cover_factor
 from .geometry import sun_position
 from .power import PvLayout, WeatherSample, compute_pv_power_per_array
 
@@ -89,8 +88,9 @@ class SkyResidualInput:
     diffuse: List[float]
     temp: List[float]
     wind: List[float]
-    snow: List[float]
     now_ms: float
+    # Hours a panel was under snow: what they produced says nothing of the sky.
+    snowy: List[bool] = field(default_factory=list)
 
 
 def _dt(ms: float) -> datetime:
@@ -141,16 +141,16 @@ def sample_sky_residual(sky_map: SkyResidualMap, az_deg: float, alt_deg: float) 
     return num / den if den > 0 else g
 
 
-def capped_model_kwh(pcts: List[float], layout: PvLayout, k: float, snow: float) -> float:
+def capped_model_kwh(pcts: List[float], layout: PvLayout, k: float) -> float:
     """Per-array watts (share of ``k``), each clipped at its own inverter cap before summing, then
     converted to kWh. Mirrors forecast.py's per-array-cap-then-sum shape. The entry-level cap is not
     applied here: callers add it around this result, the way forecast.py clips the summed watts."""
     orientations = layout.orientations
     if not orientations or len(pcts) != len(orientations):
-        return max(0.0, pcts[0] * k * snow) / 1000.0
+        return max(0.0, pcts[0] * k) / 1000.0
     total_w = 0.0
     for i, pct_i in enumerate(pcts):
-        watts = pct_i * layout.shares[i] * k * snow
+        watts = pct_i * layout.shares[i] * k
         cap = layout.caps[i] if i < len(layout.caps) else math.inf
         total_w += min(cap, max(0.0, watts))
     return total_w / 1000.0
@@ -189,10 +189,10 @@ def build_sky_residual_map(inp: SkyResidualInput) -> Optional[SkyResidualMap]:
         diffuse = inp.diffuse[ci] if ci >= 0 else None
         temp = inp.temp[ci] if ci >= 0 else None
         wind = inp.wind[ci] if ci >= 0 else None
-        snow = inp.snow[ci] if ci >= 0 else None
+        if 0 <= ci < len(inp.snowy) and inp.snowy[ci]:
+            continue
 
         sample = WeatherSample(cloud=cloud, ghi=ghi, direct=direct, diffuse=diffuse, temp=temp, wind=wind)
-        snow_factor = snow_cover_factor(snow, temp)
 
         w_sum_kwh = 0.0
         w_n = 0
@@ -205,7 +205,7 @@ def build_sky_residual_map(inp: SkyResidualInput) -> Optional[SkyResidualMap]:
             # The entry-level cap on top of the per-array ones, exactly as the forecast path applies
             # them. Left off, a DC-oversized array teaches the map that the sky is dimmer than it is
             # around noon, and the map then takes that off every cloudy hour that never clips.
-            w_sum_kwh += min(inp.inverter_max_w, capped_model_kwh(pcts, inp.layout, k, snow_factor) * 1000.0) / 1000.0
+            w_sum_kwh += min(inp.inverter_max_w, capped_model_kwh(pcts, inp.layout, k) * 1000.0) / 1000.0
             w_n += 1
         if w_n == 0:
             continue

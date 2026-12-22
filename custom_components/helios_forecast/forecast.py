@@ -17,7 +17,7 @@ from typing import Dict, List, Optional
 
 from .openmeteo import WeatherSeries
 from .solar.geometry import sun_position
-from .solar.irradiance import snow_cover_factor
+from .solar.snow import layout_snow_factors
 from .solar.power import PvLayout, WeatherSample, compute_pv_power_per_array
 from .solar.residual import SkyResidualMap, sample_sky_residual
 
@@ -124,18 +124,18 @@ def _at(arr: List, i: int) -> Optional[float]:
     return arr[i] if 0 <= i < len(arr) else None
 
 
-def _sum_arrays(pcts: List[float], layout: PvLayout, snow: float, ratio: float) -> tuple[float, float]:
-    """Per-array watts (``pct * kWp * 10 * snow``), each clipped at its OWN inverter cap, then summed. Returns
+def _sum_arrays(pcts: List[float], layout: PvLayout, snow: List[float], ratio: float) -> tuple[float, float]:
+    """Per-array watts (``pct * kWp * 10 * snow``, its own snow), each clipped at its OWN inverter cap, then summed. Returns
     ``(raw, corrected)``; corrected also applies the learned sky ratio. With no per-array caps the clips are all INF,
     so the sum reduces to the plain total; a single-element ``pcts`` (fallback layout) reproduces it too."""
     orientations = layout.orientations
     if not orientations or len(pcts) != len(orientations):
-        base = pcts[0] * layout.total_kwp * 10.0 * snow
+        base = pcts[0] * layout.total_kwp * 10.0 * snow[0]
         return max(0.0, base), max(0.0, base * ratio)
     raw = 0.0
     corrected = 0.0
     for i, pct_i in enumerate(pcts):
-        watts = pct_i * layout.shares[i] * layout.total_kwp * 10.0 * snow
+        watts = pct_i * layout.shares[i] * layout.total_kwp * 10.0 * snow[i]
         cap = layout.caps[i] if i < len(layout.caps) else INF
         raw += min(cap, max(0.0, watts))
         corrected += min(cap, max(0.0, watts * ratio))
@@ -171,6 +171,7 @@ def build_forecast_series(
     # describes the hour beginning on it, hence the hour of slack.
     limit = min(end.astimezone(timezone.utc), times[-1].astimezone(timezone.utc) + timedelta(hours=1))
 
+    snow_by_array = layout_snow_factors(weather, layout)
     wi = 0
     # Advance in elapsed time: local arithmetic skips the autumn fold and
     # invents spring-gap wall times. Convert only the published timestamp back.
@@ -194,11 +195,10 @@ def build_forecast_series(
             diffuse=lerp_rad(_at(weather.diffuse, i0), _at(weather.diffuse, i1), f),
             temp=lerp_finite(_at(weather.temp, i0), _at(weather.temp, i1), f),
             wind=lerp_finite(_at(weather.wind, i0), _at(weather.wind, i1), f),
-            snow=lerp_finite(_at(weather.snow, i0), _at(weather.snow, i1), f),
         )
 
         pcts = compute_pv_power_per_array(t, home_lat, home_lon, sample, layout)
-        snow = snow_cover_factor(sample.snow, sample.temp)
+        snow = [lerp_plain(factors[i0], factors[i1], f) for factors in snow_by_array]
         if residual_map is not None:
             sun = sun_position(t, home_lat, home_lon)
             ratio = sample_sky_residual(residual_map, sun.azimuth, sun.altitude)

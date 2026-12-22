@@ -28,6 +28,7 @@ same hour, inverter cap included.
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence, TypeGuard
@@ -35,7 +36,7 @@ from typing import List, Optional, Sequence, TypeGuard
 from .forecast import ForecastPoint, limit_forecast_power
 from .openmeteo import WeatherSeries
 from .solar.geometry import sun_position
-from .solar.irradiance import snow_cover_factor
+from .solar.snow import snowy_hours
 from .solar.power import PvLayout, WeatherSample, compute_pv_power_per_array
 from .solar.residual import ProductionBucket, capped_model_kwh, implausible_hour
 
@@ -185,7 +186,6 @@ def _model_watts(
         temp=_sample_series(weather.times, weather.temp, ms_mid, w_epochs),
         wind=_sample_series(weather.times, weather.wind, ms_mid, w_epochs),
     )
-    snow = snow_cover_factor(_sample_series(weather.times, weather.snow, ms_mid, w_epochs), sample.temp)
     total = 0.0
     n = 0
     for i in range(_MODEL_SUBSAMPLES):
@@ -194,7 +194,7 @@ def _model_watts(
         if sun_position(moment, lat, lon).altitude <= 0:
             continue
         pcts = compute_pv_power_per_array(moment, lat, lon, sample, layout)
-        total += min(cap_w, capped_model_kwh(pcts, layout, k, snow) * 1000.0)
+        total += min(cap_w, capped_model_kwh(pcts, layout, k) * 1000.0)
         n += 1
     # Averaged over the whole bucket, night subsamples included, because that is what the meter
     # measured: dividing by the sun-up count instead compares the mean power of the lit part of the
@@ -217,6 +217,7 @@ def build_library(
     out: List[AnalogSample] = []
     w_epochs = series_epochs(weather.times) if weather.times else None
     floor_w = max(_RATIO_MODEL_FLOOR_W, _RATIO_MODEL_FLOOR_FRAC * layout.total_kwp * 1000.0) if layout else None
+    snowy = snowy_hours(weather, layout) if layout is not None and w_epochs else []
     for b in production:
         kwh = getattr(b, "kwh", None)
         # Negative as well as non-finite: a meter that is reset, replaced or restored from an older
@@ -239,6 +240,11 @@ def build_library(
         sun = sun_position(moment, lat, lon)
         if sun.altitude <= 0:
             continue
+        # Nor has an hour under snow: it would come back as what this sun and this cloud deliver.
+        if w_epochs and snowy:
+            hour = bisect_right(w_epochs, mid_ms) - 1
+            if 0 <= hour < len(snowy) and snowy[hour]:
+                continue
         cloud = _sample_series(weather.times, weather.cloud, mid_ms, w_epochs)
         if cloud is None:
             continue

@@ -19,7 +19,7 @@ sys.path.insert(0, str(_REPO_ROOT))
 
 from custom_components.helios_forecast.forecast import build_forecast_series  # noqa: E402
 from custom_components.helios_forecast.openmeteo import WeatherSeries  # noqa: E402
-from custom_components.helios_forecast.solar.irradiance import PanelOrientation, snow_cover_factor  # noqa: E402
+from custom_components.helios_forecast.solar.irradiance import PanelOrientation  # noqa: E402
 from custom_components.helios_forecast.solar.power import (  # noqa: E402
     PvLayout,
     WeatherSample,
@@ -98,7 +98,6 @@ def _constant_weather(n: int) -> dict:
         "diffuse": [120.0] * n,
         "temp": [20.0] * n,
         "wind": [2.0] * n,
-        "snow": [0.0] * n,
     }
 
 
@@ -121,7 +120,7 @@ def _model_kwh(bucket: ProductionBucket, inp: SkyResidualInput) -> float:
         moment = _dt(sub_t)
         w_sum += compute_pv_power_weighted(moment, inp.lat, inp.lon, sample, inp.layout)
         w_n += 1
-    return (w_sum / w_n) * k * snow_cover_factor(inp.snow[ci], inp.temp[ci]) / 1000.0
+    return (w_sum / w_n) * k / 1000.0
 
 
 def _input(buckets: list[ProductionBucket], **over) -> SkyResidualInput:
@@ -140,7 +139,6 @@ def _input(buckets: list[ProductionBucket], **over) -> SkyResidualInput:
         diffuse=w["diffuse"],
         temp=w["temp"],
         wind=w["wind"],
-        snow=w["snow"],
         now_ms=datetime(2026, 6, 23, tzinfo=timezone.utc).timestamp() * 1000.0,
     )
     base.update(over)
@@ -207,13 +205,12 @@ def _entry_capped_model_kwh(bucket: ProductionBucket, inp: SkyResidualInput, cap
         temp=inp.temp[ci],
         wind=inp.wind[ci],
     )
-    snow = snow_cover_factor(inp.snow[ci], inp.temp[ci])
     total, n = 0.0, 0
     for s in range(LEARN_SUBSAMPLES):
         sub_t = bucket.start_ms + (s + 0.5) * (bucket.end_ms - bucket.start_ms) / LEARN_SUBSAMPLES
         moment = _dt(sub_t)
         pcts = compute_pv_power_per_array(moment, inp.lat, inp.lon, sample, inp.layout)
-        total += min(cap_w, capped_model_kwh(pcts, inp.layout, k, snow) * 1000.0) / 1000.0
+        total += min(cap_w, capped_model_kwh(pcts, inp.layout, k) * 1000.0) / 1000.0
         n += 1
     return total / n
 
@@ -276,7 +273,7 @@ def _theoretical_model_kwh(bucket: ProductionBucket, inp: SkyResidualInput) -> f
         moment = _dt(sub_t)
         w_sum += compute_pv_power_weighted(moment, inp.lat, inp.lon, sample, inp.layout)
         w_n += 1
-    return (w_sum / w_n) * k * snow_cover_factor(inp.snow[ci], inp.temp[ci]) / 1000.0
+    return (w_sum / w_n) * k / 1000.0
 
 
 def _capped_bucket_model_kwh(bucket: ProductionBucket, inp: SkyResidualInput) -> float:
@@ -292,13 +289,12 @@ def _capped_bucket_model_kwh(bucket: ProductionBucket, inp: SkyResidualInput) ->
         temp=inp.temp[ci],
         wind=inp.wind[ci],
     )
-    snow_factor = snow_cover_factor(inp.snow[ci], inp.temp[ci])
     w_sum_kwh, w_n = 0.0, 0
     for s in range(LEARN_SUBSAMPLES):
         sub_t = bucket.start_ms + (s + 0.5) * (bucket.end_ms - bucket.start_ms) / LEARN_SUBSAMPLES
         moment = _dt(sub_t)
         pcts = compute_pv_power_per_array(moment, inp.lat, inp.lon, sample, inp.layout)
-        w_sum_kwh += capped_model_kwh(pcts, inp.layout, k, snow_factor)
+        w_sum_kwh += capped_model_kwh(pcts, inp.layout, k)
         w_n += 1
     return w_sum_kwh / w_n
 
