@@ -216,6 +216,14 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self._issue_ids: Set[str] = set()
         self._production_history_read = False
 
+    @property
+    def _history_ready(self) -> bool:
+        """Whether the recorder may be read. While Home Assistant starts it is still catching up, for minutes
+        on a large database, and a setup that waits on it is cancelled with every sensor unavailable
+        until someone reloads the entry (#102). The first refresh then makes do with physics and weather,
+        and the one asked for at the started event (async_setup_entry) learns."""
+        return self.hass.state is CoreState.running
+
     def _config(self) -> Dict[str, Any]:
         return {**self.entry.data, **self.entry.options}
 
@@ -360,8 +368,9 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # Archive the predicted production over the past 60-day window at an hourly step, for HA's
         # long-term statistics and the card's past curve. The past only changes at its trailing hour, so
         # rebuild it at most once an hour rather than on every 30-minute refresh (a big CPU saving).
+        # Not before the history is in: the archive would be written over with an uncorrected curve.
         archive_hour = now_utc.replace(minute=0, second=0, microsecond=0)
-        if self._last_archive_hour != archive_hour:
+        if self._last_archive_hour != archive_hour and self._history_ready:
             self.archive_points = await self.hass.async_add_executor_job(
                 self._compute_archive_points, now_utc, weather, layout, lat, lon, cap, residual_map, analog_library
             )
@@ -385,8 +394,10 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # upload that brought it: the publish below replaces the whole list, so a verdict added by the
         # upload alone would be wiped by the next refresh half an hour later.
         problems += check_benchmark_quality(self._benchmark_quality)
-        self._publish_problems(problems)
-        await self._maybe_upload_benchmark(data, lat, lon, points, reliability, now_utc)
+        # What the history alone can tell has not been looked at yet: its issues stay as they are.
+        self._publish_problems(problems, retire=self._history_ready)
+        if self._history_ready:
+            await self._maybe_upload_benchmark(data, lat, lon, points, reliability, now_utc)
 
         return ForecastData(
             points=points,
@@ -559,7 +570,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         grid import - export + battery discharge - charge.
         """
         this_hour = now.replace(minute=0, second=0, microsecond=0)
-        if self._last_consumption_hour == this_hour:
+        if self._last_consumption_hour == this_hour or not self._history_ready:
             return self._consumption_profile
         self._last_consumption_hour = this_hour
 
@@ -678,7 +689,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             self._day_ahead_loaded = True
 
         tomorrow = now.date() + timedelta(days=1)
-        if tomorrow not in self._day_ahead and len(summary.days) > 1:
+        # Written once and for good, so never from the uncorrected forecast of a starting Home Assistant.
+        if tomorrow not in self._day_ahead and len(summary.days) > 1 and self._history_ready:
             self._day_ahead[tomorrow] = summary.days[1].energy_kwh
             oldest = now.date() - timedelta(days=SKILL_WINDOW_DAYS + 1)
             self._day_ahead = {d: kwh for d, kwh in self._day_ahead.items() if d >= oldest}
@@ -712,7 +724,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 self._trend_ref = None
 
         anchor = trend_anchor_hour_from_config(data)
-        if should_capture(self._trend_ref, today_date, now, anchor):
+        if self._history_ready and should_capture(self._trend_ref, today_date, now, anchor):
             self._trend_ref = TrendReference(date=today_date, kwh=current, captured_at=dt_util.utcnow())
             await self._trend_store.async_save(
                 {
@@ -818,7 +830,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self._production_buckets = []
         self._production_history_read = False
         production_entity = learning_from_config(data)
-        if not production_entity:
+        if not production_entity or not self._history_ready:
             return None
 
         learn_start = now - timedelta(days=LEARN_DAYS)

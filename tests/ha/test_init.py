@@ -235,6 +235,18 @@ async def test_no_soc_listener_registered_without_battery_soc_entity(hass, monke
     refresh_mock.assert_not_awaited()
 
 
+async def test_a_setup_during_startup_learns_once_home_assistant_has_started(hass, monkeypatch) -> None:
+    hass.set_state(CoreState.starting)
+    entry = await _setup(hass, monkeypatch)
+    refresh_mock = AsyncMock()
+    monkeypatch.setattr(hass.data[DOMAIN][entry.entry_id], "async_request_refresh", refresh_mock)
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    refresh_mock.assert_awaited_once()
+
+
 async def test_hour_rollover_triggers_off_cycle_refresh(hass, monkeypatch, freezer) -> None:
     """The archive (past-forecast curve) only rebuilds once an hour, but that check only
     runs inside a refresh: without this listener, the just-elapsed hour could sit up to 30

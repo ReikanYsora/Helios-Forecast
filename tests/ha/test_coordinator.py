@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.core import CoreState
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
@@ -392,6 +393,36 @@ async def test_a_restart_without_a_network_starts_from_the_stored_weather(
 
     assert revived.last_update_success
     assert "no route to host; reusing the last successful fetch" in caplog.text
+
+
+# --- startup: the recorder is not to be waited for --------------------------------------------------
+
+
+async def test_a_starting_home_assistant_gets_a_forecast_without_the_recorder(hass, monkeypatch) -> None:
+    """The setup waited on sixty days of history while the recorder was catching up, and was cancelled:
+    every sensor unavailable until someone reloaded the entry (#102)."""
+    entry = _entry(
+        hass, {"production_entity": "sensor.pv", "battery_capacity_kwh": 10, "battery_soc_entity": "sensor.soc"}
+    )
+    hass.states.async_set("sensor.soc", "50")
+    _service(monkeypatch)
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    read = AsyncMock(return_value=[])
+    monkeypatch.setattr(coordinator, "_statistics", read)
+    archived: list = []
+    monkeypatch.setattr(coordinator, "write_forecast_statistics", lambda: archived.append(True))
+
+    hass.set_state(CoreState.starting)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and coordinator.data.points
+    read.assert_not_awaited()
+    # Nothing kept for good may come from the uncorrected forecast.
+    assert not archived and not coordinator._day_ahead and coordinator._trend_ref is None
+
+    hass.set_state(CoreState.running)
+    await coordinator.async_refresh()
+    read.assert_awaited()
+    assert archived and coordinator._day_ahead
 
 
 # --- battery SoC projection: the "off" reasons ------------------------------------------------

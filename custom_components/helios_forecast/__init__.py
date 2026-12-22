@@ -88,6 +88,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         entry.async_on_unload(async_track_state_change_event(hass, [soc_entity], _soc_recovered))
 
+    # While Home Assistant starts, the refresh below leaves the recorder alone (coordinator._history_ready).
+    # This one, once it has started, brings in everything learned from it.
+    from homeassistant.core import CoreState
+    from homeassistant.helpers.start import async_at_started
+
+    if hass.state is not CoreState.running:
+
+        @callback
+        def _learn(_hass: HomeAssistant) -> None:
+            hass.async_create_task(coordinator.async_request_refresh())
+
+        entry.async_on_unload(async_at_started(hass, _learn))
+
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
@@ -107,8 +120,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # event before processing its queue, so a setup that waits on a recorder write waits on a start
     # that is waiting on it, and Home Assistant cancels the entry after five minutes of that. It also
     # keeps a slow first move off the startup path entirely.
-    from homeassistant.helpers.start import async_at_started
-
     @callback
     def _repair_archive(_hass: HomeAssistant) -> None:
         entry.async_create_background_task(
