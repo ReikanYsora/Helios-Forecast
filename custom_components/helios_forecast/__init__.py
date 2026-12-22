@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .const import DOMAIN
+from .refresh import refresh_phase
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -49,12 +50,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # hour, see coordinator._last_archive_hour), so without this nudge the just-elapsed hour stays
     # served from the unclamped live series for up to 30 minutes.
     #
-    # A few minutes past, not on the hour. Weather models publish on the hour and so does every
-    # scheduled task there is, so an installation asking at HH:00:05 asks in the worst second of the
-    # hour, every hour, and all of them ask together. That is what the "Open-Meteo returned no
-    # weather data" line at HH:00:09 in the logs is: not a quota, twenty of these requests back to
-    # back answer without one refusal, but the one moment the provider is least able to answer.
-    # Nothing here is urgent to the second: it rebuilds an hour that has already finished.
+    # At a moment of its own, never a fixed one. Every installation runs this line, so a minute written
+    # here is a minute at which all of them ask the weather service together: at HH:00:05, and then at
+    # HH:07:00, that crowd is what the service had to shed. The phase comes from the entry id, so it is
+    # spread over the user base and stays put across restarts (refresh.py). Nothing here is urgent to
+    # the minute: it rebuilds an hour that has already finished.
     from homeassistant.core import callback
     from homeassistant.helpers.event import async_track_time_change
 
@@ -62,7 +62,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     def _hour_rolled_over(_now) -> None:
         hass.async_create_task(coordinator.async_request_refresh())
 
-    entry.async_on_unload(async_track_time_change(hass, _hour_rolled_over, minute=7, second=0))
+    minute, second = refresh_phase(entry.entry_id)
+    entry.async_on_unload(async_track_time_change(hass, _hour_rolled_over, minute=minute, second=second))
 
     # Re-project the battery SoC the moment its source entity comes back from unavailable/unknown
     # rather than waiting for the 30-minute tick: battery integrations are often briefly unavailable
@@ -200,7 +201,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     get_instance(hass).async_clear_statistics(
         [external_statistic_id(entry.entry_id, key) for key, _unit, _name in ARCHIVED_SERIES]
     )
-    for name in ("trend", "day_ahead"):
+    for name in ("trend", "day_ahead", "weather"):
         await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.{name}").async_remove()
 
 

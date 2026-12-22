@@ -9,8 +9,9 @@ Runnable with ``python3 tests/test_openmeteo.py`` or under pytest.
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -186,7 +187,7 @@ def test_get_json_returns_none_on_invalid_json() -> None:
 def test_fetch_parsed_retries_after_malformed_body() -> None:
     # A malformed-but-200 first attempt must not escape _get_json as an uncaught exception: the
     # retry loop in _fetch_parsed keeps running and recovers on the next, good attempt.
-    om._RETRY_DELAY_S = 0.0
+    monkeypatch_delays()
 
     class _BadThenGoodResp:
         def __init__(self, raise_bad):
@@ -323,6 +324,11 @@ def _is_ensemble_url(url: str) -> bool:
     return "&hourly=cloud_cover&" in url
 
 
+def monkeypatch_delays() -> None:
+    """Do not actually wait between retries."""
+    om._RETRY_DELAYS_S = ((0.0, 0.0), (0.0, 0.0))
+
+
 class _FakeSession:
     """Serves two independent scripted response queues, one per request family (values vs.
     ensemble), routed by URL rather than by call order - fetch_weather now fires both concurrently,
@@ -356,7 +362,7 @@ _ENSEMBLE_SPREAD = {
 
 
 def test_fetch_weather_values_with_ensemble_spread() -> None:
-    om._RETRY_DELAY_S = 0.0  # do not actually sleep between retries in tests
+    monkeypatch_delays()
     # Values call: empty, non-200, then good (the third try wins). Then the ensemble call overlays
     # the cross-model cloud spread onto the values.
     session = _FakeSession(
@@ -375,7 +381,7 @@ def test_fetch_weather_values_with_ensemble_spread() -> None:
 
 
 def test_fetch_weather_ensemble_failure_leaves_the_spread_unanswered() -> None:
-    om._RETRY_DELAY_S = 0.0
+    monkeypatch_delays()
     # Values succeed on the first try; the ensemble call fails every retry. The series still returns
     # rather than failing the refresh (best effort), with no spread rather than a spread of zero:
     # zero is what every model agreeing exactly looks like, and the reliability index reads it so.
@@ -391,7 +397,7 @@ def test_fetch_weather_ensemble_failure_leaves_the_spread_unanswered() -> None:
 
 
 def test_fetch_weather_none_after_exhausting_retries() -> None:
-    om._RETRY_DELAY_S = 0.0
+    monkeypatch_delays()
     # Values fail every retry. The two calls now run concurrently (see the dedicated concurrency
     # test below), so the ensemble call is also attempted here even though its result is discarded.
     session = _FakeSession(
@@ -447,6 +453,93 @@ def test_fetch_weather_runs_values_and_ensemble_concurrently() -> None:
     assert result is not None
     assert result.cloud == [50.0, 60.0]
     assert result.cloud_spread == [10.0, 0.0]
+
+
+def _series(first: datetime, hours: int, value: float) -> om.WeatherSeries:
+    columns = {name: [value] * hours for name in om._SERIES_FIELDS}
+    return om.WeatherSeries(times=[first + timedelta(hours=i) for i in range(hours)], **columns)
+
+
+_DAY0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+
+def test_merge_keeps_the_held_past_and_lets_the_fresh_answer_win() -> None:
+    held = _series(_DAY0, 24 * 10, 1.0)
+    fresh = _series(_DAY0 + timedelta(days=8), 24 * 5, 2.0)
+    fresh.temp[0] = None  # a blank in the fresh answer is an answer: the held value was only a forecast
+
+    merged = om.merge_weather(held, fresh, _DAY0 + timedelta(days=1))
+
+    assert merged.times[0] == _DAY0 + timedelta(days=1)
+    assert merged.times[-1] == fresh.times[-1]
+    assert om.is_continuous(merged)
+    assert merged.cloud == [1.0] * (24 * 7) + [2.0] * (24 * 5)
+    assert merged.temp[24 * 7] is None
+
+
+def test_merge_returns_the_fresh_answer_untouched_when_it_covers_everything() -> None:
+    fresh = _series(_DAY0, 48, 2.0)
+    assert om.merge_weather(None, fresh, _DAY0 - timedelta(days=60)) is fresh
+    assert om.merge_weather(_series(_DAY0, 24, 1.0), fresh, _DAY0) is fresh
+
+
+def test_a_hole_between_held_and_fresh_is_seen() -> None:
+    merged = om.merge_weather(_series(_DAY0, 24, 1.0), _series(_DAY0 + timedelta(days=3), 24, 2.0), _DAY0)
+    assert not om.is_continuous(merged)
+
+
+def test_a_series_survives_json_and_nonsense_does_not() -> None:
+    series = _series(_DAY0, 30, 1.5)
+    series.cloud_spread[3] = None
+    assert om.series_from_dict(json.loads(json.dumps(om.series_to_dict(series)))) == series
+    good = om.series_to_dict(series)
+    for bad in (
+        {},
+        {**good, "start": "yesterday"},
+        {**good, "start": "2026-12-01T00:00"},
+        {**good, "wind": [1.0]},
+        {**good, "snow": None},
+    ):
+        assert om.series_from_dict(bad) is None
+
+
+def test_only_the_full_history_gets_the_long_timeout() -> None:
+    seen: list = []
+
+    async def _spy(_session, _url, timeout_s=None):
+        seen.append(timeout_s)
+
+    original, om._get_json = om._get_json, _spy
+    monkeypatch_delays()
+    try:
+        asyncio.run(fetch_weather(object(), 1.0, 2.0, past_days=60))
+        assert seen == [om._HISTORY_TIMEOUT_S] * (2 * om._HISTORY_ATTEMPTS)
+        seen.clear()
+        asyncio.run(fetch_weather(object(), 1.0, 2.0, past_days=2))
+        assert seen == [om._REQUEST_TIMEOUT_S] * (2 * om._RETRY_ATTEMPTS)
+    finally:
+        om._get_json = original
+
+
+def test_retries_wait_a_random_while_and_longer_the_second_time() -> None:
+    waits: list = []
+
+    async def _sleep(seconds):
+        waits.append(seconds)
+
+    async def _nothing(*_args):
+        return None
+
+    sleep, get_json, delays = om.asyncio.sleep, om._get_json, om._RETRY_DELAYS_S
+    om.asyncio.sleep, om._get_json, om._RETRY_DELAYS_S = _sleep, _nothing, ((6.0, 12.0), (16.0, 24.0))
+    try:
+        for _ in range(20):
+            asyncio.run(om._fetch_parsed(object(), "https://example.invalid", lambda data: data))
+    finally:
+        om.asyncio.sleep, om._get_json, om._RETRY_DELAYS_S = sleep, get_json, delays
+    assert len(waits) == 40  # three attempts, two waits
+    assert all(6.0 <= w <= 12.0 for w in waits[::2]) and all(16.0 <= w <= 24.0 for w in waits[1::2])
+    assert len(set(waits)) > 30
 
 
 if __name__ == "__main__":

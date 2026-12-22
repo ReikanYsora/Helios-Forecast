@@ -5,6 +5,42 @@ date-based versioning scheme (`YEAR.MONTH.PATCH`).
 
 ---
 
+## 2026.12.0
+
+One subject, and it could not wait: the load this integration puts on Open-Meteo. Its maintainer
+wrote to say so (#106), and he was right on both counts. Open-Meteo is free, it is what every forecast
+here is made of, and it deserves better. **Please update**: the fix only works where it is installed.
+
+### Fixed: installations no longer all ask at the same second
+
+The hourly refresh was pinned to HH:07:00 on every installation, and the half-hourly one followed at
+HH:37. Each installation now has a moment of its own, drawn from its entry and stable across restarts,
+and the two refreshes together spread the user base over the whole hour. A refused request also
+waits longer before it tries again, and a random while, so that those refused together do not return
+together. The idea of a phase per entry and of jittered retries comes from @togo42 (#92), thank you.
+
+### Fixed: the past is downloaded once
+
+Every refresh asked for the last sixty days again, twice an hour. The past does not change. It is now
+downloaded once, kept, and completed: a regular request carries the forecast and the last two
+or three days. Nothing is asked at all while the weather in hand is less than fifty minutes old, which makes
+one round of requests an hour where there were two.
+
+### Fixed: a restart no longer depends on a slow answer
+
+The weather is kept on disk, so a restart starts from it instead of asking for sixty days again. When
+Open-Meteo is slow or silent at that moment, or the network not up yet, the forecast runs on what is stored, for up to a day,
+where the entry used to stay in "retrying setup" with every sensor unavailable (#88). The very first download,
+the only heavy one left, is given sixty seconds instead of thirty.
+
+The same goes for a connection that fails while Home Assistant runs: the last forecast stays up, where every
+sensor used to turn unavailable until the next refresh.
+
+The "Open-Meteo returned no weather data" lines in the log (#67, #77, #78, #89) came largely from that
+crowd at HH:07. They should become rare as installations update.
+
+---
+
 ## 2026.9.6
 
 The one line 2026.9.5 was missing. Everything that release fixed is in it and unchanged;

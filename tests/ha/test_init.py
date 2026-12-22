@@ -22,6 +22,7 @@ import custom_components.helios_forecast.archive as archive_mod
 import custom_components.helios_forecast.coordinator as coordinator_mod
 from custom_components.helios_forecast import async_setup_entry, async_unload_entry, _legacy_issue_id
 from custom_components.helios_forecast.const import DOMAIN
+from custom_components.helios_forecast.refresh import refresh_phase
 
 from _weather import make_weather_series
 
@@ -234,11 +235,14 @@ async def test_no_soc_listener_registered_without_battery_soc_entity(hass, monke
     refresh_mock.assert_not_awaited()
 
 
-async def test_hour_rollover_triggers_off_cycle_refresh(hass, monkeypatch) -> None:
+async def test_hour_rollover_triggers_off_cycle_refresh(hass, monkeypatch, freezer) -> None:
     """The archive (past-forecast curve) only rebuilds once an hour, but that check only
     runs inside a refresh: without this listener, the just-elapsed hour could sit up to 30
     minutes past its own boundary still served unclamped.
     """
+    # Past every phase of the current hour, so the next one belongs to the hour that follows. Left to
+    # the wall clock, this passed or failed depending on the minute it was run at.
+    freezer.move_to(dt_util.utcnow().replace(minute=45, second=0, microsecond=0))
     entry = await _setup(hass, monkeypatch)
     coordinator = hass.data[DOMAIN][entry.entry_id]
 
@@ -254,6 +258,7 @@ async def test_hour_rollover_triggers_off_cycle_refresh(hass, monkeypatch) -> No
     await hass.async_block_till_done()
     refresh_mock.assert_not_awaited()
 
-    async_fire_time_changed(hass, top_of_hour.replace(minute=7, second=0))
+    minute, second = refresh_phase(entry.entry_id)
+    async_fire_time_changed(hass, top_of_hour.replace(minute=minute, second=second))
     await hass.async_block_till_done()
     refresh_mock.assert_awaited_once()

@@ -65,7 +65,16 @@ from .consumption import ConsumptionProfile, build_consumption_profile, consumpt
 from .trend import TodayTrend, TrendReference, compute_trend, should_capture
 from .const import DOMAIN
 from .forecast import ForecastPoint, build_forecast_series
-from .openmeteo import WeatherSeries, fetch_weather
+from .openmeteo import (
+    WeatherSeries,
+    fetch_weather,
+    is_continuous,
+    merge_weather,
+    pick_models_for_location,
+    series_from_dict,
+    series_to_dict,
+)
+from .refresh import STORED_FORECAST_MAX_AGE, WEATHER_MAX_AGE, past_days_needed
 from .reliability import SKILL_WINDOW_DAYS, Reliability, compute_reliability
 from .statistics import (
     ARCHIVED_SERIES,
@@ -100,6 +109,10 @@ UPDATE_INTERVAL = timedelta(minutes=30)
 # leapfrogs the one that has not arrived. Re-offering costs nothing, the write is an upsert, and an
 # hour that never arrives is given up at the end of this window rather than rescanning for ever.
 ARCHIVE_RETRY_HOURS = 6
+# The stored weather is rewritten this often at the most: it only has to spare a restart the history, and
+# a database directory often sits on an SD card.
+WEATHER_SAVE_INTERVAL = timedelta(hours=6)
+WEATHER_SAVE_DELAY_S = 60
 STEP_MINUTES = 15
 FORECAST_DAYS = 7
 # How far ahead the battery SoC projection runs. Reaches past the FOLLOWING day's solar peak, so a
@@ -164,6 +177,12 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # When the weather series in hand was actually fetched. A refresh that reuses an older series
         # knows the past only up to here, so the archive stops there instead of at the wall clock.
         self._weather_fetched_at: Optional[datetime] = None
+        # The weather in hand, kept on disk so that a restart does not ask for sixty days again.
+        self._weather_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.weather")
+        self._weather_loaded = False
+        # The place and models the series in hand is for: changing the home does not restart this.
+        self._weather_place: Optional[str] = None
+        self._weather_saved_at: Optional[datetime] = None
         # Home consumption profile for the SoC projection; rebuilt hourly by _consumption_profile_for.
         self._consumption_profile: Optional[ConsumptionProfile] = None
         self._last_consumption_hour: Optional[datetime] = None
@@ -262,26 +281,21 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # every issue they raised and create it again at the end of this same refresh.
         self._publish_problems(problems, retire=False)
 
-        # One combined window: 60 past days feed the learning, the future days the forecast. Open-Meteo
-        # answers whole UTC days while the horizon below runs on local midnights, so west of Greenwich
-        # the last local day ends after the final UTC hour of a FORECAST_DAYS window; one day of slack
-        # covers every offset, and build_forecast_series stops at the weather either way.
+        failure = "Open-Meteo returned no weather data"
+        cause: Optional[Exception] = None
         try:
-            weather = await fetch_weather(session, lat, lon, past_days=LEARN_DAYS, forecast_days=FORECAST_DAYS + 1)
-            if weather is not None:
-                self._weather_fetched_at = dt_util.utcnow()
-            # A transient empty response should not blank the forecast: reuse the last good fetch so
-            # the model still runs, for as long as the service stays silent. What that series does not
-            # gain is knowledge of the hours since, which is why the archive is bounded by the fetch
-            # instant above; a first-ever empty response (no prior fetch) still fails.
-            elif self.weather_series is not None:
-                _LOGGER.warning("Open-Meteo returned no weather data; reusing the last successful fetch")
-                weather = self.weather_series
-        except Exception as err:  # noqa: BLE001 - any transport error becomes a retry
-            raise UpdateFailed(f"Open-Meteo fetch failed: {err}") from err
-
+            weather = await self._weather(session, lat, lon)
+        except Exception as err:  # noqa: BLE001 - no network and no answer are the same to a forecast
+            weather, failure, cause = None, f"Open-Meteo fetch failed: {err}", err
+        # A fetch that failed should not blank the forecast: reuse the last good one so the model still
+        # runs, for as long as the service stays silent. What that series does not gain is knowledge of
+        # the hours since, which is why the archive is bounded by the fetch instant; with nothing in
+        # hand, or nothing recent enough, the refresh still fails.
+        if weather is None and self.weather_series is not None and self._may_reuse_weather():
+            _LOGGER.warning("%s; reusing the last successful fetch", failure)
+            weather = self.weather_series
         if weather is None:
-            raise UpdateFailed("Open-Meteo returned no weather data")
+            raise UpdateFailed(failure) from cause
 
         now = dt_util.now()  # local-aware, drives the local-day boundaries
         residual_map = await self._build_residual_map(data, lat, lon, layout, cap, weather, now)
@@ -333,7 +347,6 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         )
 
         now_utc = dt_util.utcnow()
-        self.weather_series = weather
         self.write_weather_statistics(now_utc)
         observed = observed_snapshot(weather, now_utc)
         # Forward-looking weather per field (from today's local midnight), for the sensors'
@@ -379,6 +392,88 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             reliability=reliability,
             trend=trend,
             battery_soc=battery_soc,
+        )
+
+    async def _weather(self, session, lat: float, lon: float) -> Optional[WeatherSeries]:
+        """The weather for this refresh, asking the service only for what is not already here.
+
+        One combined window: LEARN_DAYS past days feed the learning, the future days the forecast. The past
+        does not change, so it is downloaded once, then completed: later fetches carry the forecast and
+        the last days only. Nothing at all is asked while the series in hand is recent (refresh.py).
+        None when the service gave no usable answer.
+
+        Open-Meteo answers whole UTC days while the horizon runs on local midnights, so west of
+        Greenwich the last local day ends after the final UTC hour of a FORECAST_DAYS window; one day of
+        slack covers every offset, and build_forecast_series stops at the weather either way.
+        """
+        place = f"{lat:.4f},{lon:.4f},{','.join(pick_models_for_location(lat, lon))}"
+        await self._load_weather(place)
+        if self._weather_place != place:
+            # The home moved, or its models did. What is held belongs elsewhere, history included.
+            self.weather_series = self._weather_fetched_at = self._weather_saved_at = None
+            self._weather_place = place
+        now = dt_util.utcnow()
+        held = self.weather_series
+        if held is not None and self._weather_fetched_at is not None:
+            if timedelta(0) <= now - self._weather_fetched_at < WEATHER_MAX_AGE:
+                return held
+            # Whichever stops first: the hours known when it was fetched, or the hours the answer carried.
+            past_days = past_days_needed(min(self._weather_fetched_at, held.times[-1]), now, LEARN_DAYS)
+        else:
+            past_days = LEARN_DAYS
+
+        fresh = await fetch_weather(session, lat, lon, past_days=past_days, forecast_days=FORECAST_DAYS + 1)
+        if fresh is None:
+            return None
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=LEARN_DAYS)
+        series = merge_weather(held, fresh, start)
+        if past_days < LEARN_DAYS and not is_continuous(series):
+            # A hole in the middle would be read as hours without sun. Start over from the full window.
+            whole = await fetch_weather(session, lat, lon, past_days=LEARN_DAYS, forecast_days=FORECAST_DAYS + 1)
+            if whole is None:
+                return None
+            series = whole
+        # Together, and here: were the instant kept now and the series only once the refresh is through, a
+        # later step that fails would leave the old series dated as new. It would then be served without
+        # asking, and the hours it had only forecast would never be asked for again.
+        self.weather_series = series
+        self._weather_fetched_at = now
+        self._save_weather(place, series, now)
+        return series
+
+    def _may_reuse_weather(self) -> bool:
+        """Whether the series in hand may stand in for an answer that did not come."""
+        if self.data is not None:
+            return True  # it has already produced a forecast in this session
+        fetched_at = self._weather_fetched_at
+        return fetched_at is not None and dt_util.utcnow() - fetched_at < STORED_FORECAST_MAX_AGE
+
+    async def _load_weather(self, place: str) -> None:
+        """Take up the weather the previous session left, when it is for this place and these models."""
+        if self._weather_loaded:
+            return
+        self._weather_loaded = True
+        stored = await self._weather_store.async_load()
+        if not isinstance(stored, dict) or stored.get("place") != place:
+            return
+        fetched_at = dt_util.parse_datetime(str(stored.get("fetched_at")))
+        series = series_from_dict(stored.get("series") or {})
+        if series is None or fetched_at is None or fetched_at.tzinfo is None or fetched_at > dt_util.utcnow():
+            return
+        self.weather_series = series
+        self._weather_place = place
+        self._weather_fetched_at = self._weather_saved_at = fetched_at
+
+    @callback
+    def _save_weather(self, place: str, series: WeatherSeries, now: datetime) -> None:
+        if self._weather_saved_at is not None and now - self._weather_saved_at < WEATHER_SAVE_INTERVAL:
+            return
+        if not is_continuous(series):
+            return
+        self._weather_saved_at = now
+        self._weather_store.async_delay_save(
+            lambda: {"place": place, "fetched_at": now.isoformat(), "series": series_to_dict(series)},
+            WEATHER_SAVE_DELAY_S,
         )
 
     async def _project_battery_soc(self, data, points, now) -> List[BatterySocPoint]:

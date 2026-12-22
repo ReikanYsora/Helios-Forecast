@@ -21,8 +21,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import random
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Callable, List, Optional, TypeVar
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,14 +44,21 @@ _BASE_URL = "https://api.open-meteo.com/v1/forecast"
 _T = TypeVar("_T")
 
 # Open-Meteo occasionally answers a valid request with a non-200 or an empty payload (a brief
-# rate-limit or hiccup). A couple of short retries turn that transient blank into a success instead
-# of a failed 30-minute refresh.
+# rate-limit or hiccup). A couple of retries turn that transient blank into a success instead of a
+# failed refresh. The waits are wide enough to outlast a short overload and drawn at random, so that
+# the installations refused together do not come back together.
 _RETRY_ATTEMPTS = 3
-_RETRY_DELAY_S = 2.0
+_RETRY_DELAYS_S = ((6.0, 12.0), (16.0, 24.0))
 # Per-request timeout. Without it a stalled connection could hang a refresh indefinitely and leave a
 # config entry's sensors unavailable until a manual update_entity; a timeout instead becomes a None
 # result that the retry + last-good-reuse path recovers from.
 _REQUEST_TIMEOUT_S = 30
+# The full history is a much heavier answer, 40 to 50 seconds on some regional models. It is asked for
+# once, so it is worth waiting for: cut short, it would fail and be asked for again. Tried twice rather
+# than three times, because a first setup waits on it.
+_HISTORY_TIMEOUT_S = 60
+_HISTORY_ATTEMPTS = 2
+_HISTORY_DAYS = 14
 
 WEATHER_HOURLY = (
     "cloud_cover_low,cloud_cover_mid,cloud_cover_high,"
@@ -307,13 +315,64 @@ def _overlay_cloud_spread(
     return replace(series, cloud_spread=[by_time.get(t) for t in series.times])
 
 
-async def _get_json(session: ClientSession, url: str) -> Optional[dict]:
+_SERIES_FIELDS = ("cloud", "shortwave", "direct", "diffuse", "temp", "wind", "snow", "cloud_spread")
+
+
+def merge_weather(held: WeatherSeries | None, fresh: WeatherSeries, start: datetime) -> WeatherSeries:
+    """``fresh``, completed with the hours of ``held`` that come before it, from ``start`` on.
+
+    The fresh answer wins for every hour it carries, including one it leaves blank: what was held there
+    may be a forecast made before the hour happened. Returned as it is when it already reaches ``start``.
+    """
+    first = fresh.times[0]
+    if held is None or first <= start:
+        return fresh
+    keep = [i for i, t in enumerate(held.times) if start <= t < first]
+    return WeatherSeries(
+        times=[held.times[i] for i in keep] + fresh.times,
+        **{name: [getattr(held, name)[i] for i in keep] + getattr(fresh, name) for name in _SERIES_FIELDS},
+    )
+
+
+def is_continuous(series: WeatherSeries) -> bool:
+    """Whether the hours follow each other without a hole and every field has one value per hour."""
+    hour = timedelta(hours=1)
+    return (
+        bool(series.times)
+        and all(b - a == hour for a, b in zip(series.times, series.times[1:]))
+        and all(len(getattr(series, name)) == len(series.times) for name in _SERIES_FIELDS)
+    )
+
+
+def series_to_dict(series: WeatherSeries) -> dict[str, Any]:
+    """A continuous series as plain JSON: its first hour and the columns."""
+    return {
+        "start": series.times[0].isoformat(),
+        **{name: getattr(series, name) for name in _SERIES_FIELDS},
+    }
+
+
+def series_from_dict(data: dict[str, Any]) -> WeatherSeries | None:
+    """The series written by ``series_to_dict``, or None when the content is not one."""
+    try:
+        start = datetime.fromisoformat(data["start"])
+        if start.tzinfo is None:
+            return None
+        columns = {name: list(data[name]) for name in _SERIES_FIELDS}
+        times = [start + timedelta(hours=i) for i in range(len(columns["cloud"]))]
+        series = WeatherSeries(times=times, **columns)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return series if is_continuous(series) else None
+
+
+async def _get_json(session: ClientSession, url: str, timeout_s: Optional[float] = None) -> Optional[dict]:
     """GET ``url`` as JSON once. None on a non-200, a timeout, or a malformed/non-JSON 200 body, so
     the caller's retry + last-good-reuse path recovers instead of a stalled or garbled response
     hanging or failing the whole refresh. Other transport errors propagate and become an
     UpdateFailed, retried on the next cycle."""
     try:
-        async with asyncio.timeout(_REQUEST_TIMEOUT_S):
+        async with asyncio.timeout(_REQUEST_TIMEOUT_S if timeout_s is None else timeout_s):
             async with session.get(url) as resp:
                 if resp.status != 200:
                     return None
@@ -326,24 +385,31 @@ async def _get_json(session: ClientSession, url: str) -> Optional[dict]:
 
 
 async def _fetch_parsed(
-    session: ClientSession, url: str, parser: Callable[[dict[str, Any]], Optional[_T]]
+    session: ClientSession,
+    url: str,
+    parser: Callable[[dict[str, Any]], Optional[_T]],
+    timeout_s: Optional[float] = None,
+    attempts: Optional[int] = None,
 ) -> Optional[_T]:
     """GET ``url`` and run ``parser``, retrying an empty/non-200 response. None once exhausted."""
-    for attempt in range(_RETRY_ATTEMPTS):
-        payload = await _get_json(session, url)
+    attempts = _RETRY_ATTEMPTS if attempts is None else attempts
+    for attempt in range(attempts):
+        payload = await _get_json(session, url, timeout_s)
         result = parser(payload) if payload is not None else None
         if result is not None:
             return result
-        if attempt + 1 < _RETRY_ATTEMPTS:
-            await asyncio.sleep(_RETRY_DELAY_S)
+        if attempt + 1 < attempts:
+            await asyncio.sleep(random.uniform(*_RETRY_DELAYS_S[attempt]))
     return None
 
 
-async def _ensemble_spread(session: ClientSession, url: str) -> Optional[tuple[list[datetime], list[float]]]:
+async def _ensemble_spread(
+    session: ClientSession, url: str, timeout_s: Optional[float] = None, attempts: Optional[int] = None
+) -> Optional[tuple[list[datetime], list[float]]]:
     """Best-effort ensemble fetch: any failure, whether a bad response exhausting its retries or a
     raised transport error, reads as 'no spread this refresh' instead of failing the whole call."""
     try:
-        return await _fetch_parsed(session, url, parse_cloud_spread)
+        return await _fetch_parsed(session, url, parse_cloud_spread, timeout_s, attempts)
     except Exception:
         return None
 
@@ -363,12 +429,15 @@ async def fetch_weather(
     series is returned with a zero spread rather than failing the whole refresh."""
     base_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days)
     ensemble_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, ensemble=True)
+    heavy = past_days > _HISTORY_DAYS
+    timeout_s = _HISTORY_TIMEOUT_S if heavy else _REQUEST_TIMEOUT_S
+    attempts = _HISTORY_ATTEMPTS if heavy else _RETRY_ATTEMPTS
     # return_exceptions so a raised values call does not leave the ensemble call running with nobody
     # holding it: gather cancels nothing on the first failure, and that task is created here rather
     # than by the config entry, so unloading the entry would not reach it either.
     series, spread = await asyncio.gather(
-        _fetch_parsed(session, base_url, parse_weather),
-        _ensemble_spread(session, ensemble_url),
+        _fetch_parsed(session, base_url, parse_weather, timeout_s, attempts),
+        _ensemble_spread(session, ensemble_url, timeout_s, attempts),
         return_exceptions=True,
     )
     # Both are settled by now, so nothing is left running. The values call's failure is still the

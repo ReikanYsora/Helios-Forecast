@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 import custom_components.helios_forecast.coordinator as coordinator_mod
 from custom_components.helios_forecast.const import DOMAIN
@@ -21,9 +21,18 @@ from custom_components.helios_forecast.statistics import WEATHER_FIELDS as _WEAT
 from custom_components.helios_forecast.statistics import external_statistic_id
 from custom_components.helios_forecast.checkup import Problem
 from custom_components.helios_forecast.consumption import ConsumptionProfile
+from custom_components.helios_forecast.openmeteo import is_continuous
 from custom_components.helios_forecast.summary import DayForecast, ForecastSummary
 
 from _weather import make_weather_series
+
+
+async def async_flush_stores(hass, freezer) -> None:
+    """Let the delayed store writes happen."""
+    freezer.tick(timedelta(seconds=coordinator_mod.WEATHER_SAVE_DELAY_S + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
@@ -158,7 +167,7 @@ async def test_the_local_horizon_is_covered_by_real_weather_west_of_greenwich(ha
     assert points[-1].t >= horizon_end - timedelta(minutes=15)
 
 
-async def test_transient_empty_response_reuses_last_good_weather(hass, monkeypatch, caplog) -> None:
+async def test_transient_empty_response_reuses_last_good_weather(hass, monkeypatch, caplog, freezer) -> None:
     entry = _entry(hass)
     coordinator = HeliosForecastCoordinator(hass, entry)
     weather = make_weather_series(dt_util.utcnow())
@@ -168,6 +177,7 @@ async def test_transient_empty_response_reuses_last_good_weather(hass, monkeypat
     await coordinator.async_refresh()
     assert coordinator.last_update_success
 
+    freezer.move_to(dt_util.utcnow() + timedelta(hours=1))
     with caplog.at_level(logging.WARNING, logger=coordinator_mod._LOGGER.name):
         await coordinator.async_refresh()
 
@@ -200,6 +210,188 @@ async def test_fetch_exception_becomes_update_failed(hass, monkeypatch) -> None:
 
     assert coordinator.last_update_success is False
     assert "Open-Meteo fetch failed" in str(coordinator.last_exception)
+
+
+# --- _weather: asking the service only for what is not already here ----------------------------
+
+
+def _service(monkeypatch) -> list:
+    """A weather service that answers what it is asked, and the list of what it was asked."""
+    asked: list = []
+
+    async def _fetch(_session, _lat, _lon, *, past_days=0, forecast_days=7):
+        asked.append(past_days)
+        return make_weather_series(dt_util.utcnow(), past_days=past_days, forecast_days=forecast_days)
+
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", _fetch)
+    return asked
+
+
+async def test_the_past_is_downloaded_once_and_a_recent_answer_is_not_asked_for_again(
+    hass, monkeypatch, freezer
+) -> None:
+    """The defect Open-Meteo reported (#106): sixty past days at every refresh, twice an hour."""
+    freezer.move_to("2026-12-10 10:05:00+00:00")
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    asked = _service(monkeypatch)
+
+    for _ in range(2 * 48):  # two days of half-hourly refreshes
+        coordinator.weather_series = await coordinator._weather(None, 48.0, 2.0)
+        freezer.tick(timedelta(minutes=30))
+
+    assert asked[0] == 60
+    assert set(asked[1:]) <= {2, 3}
+    assert len(asked) <= 49  # one an hour, where there were two
+    series = coordinator.weather_series
+    today = dt_util.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    assert is_continuous(series)
+    assert series.times[0] == today - timedelta(days=60)  # the window follows, nothing piles up
+
+
+async def test_a_restart_completes_the_stored_weather(hass, hass_storage, monkeypatch, freezer) -> None:
+    entry = _entry(hass)
+    asked = _service(monkeypatch)
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    await coordinator.async_refresh()
+    await async_flush_stores(hass, freezer)
+    assert f"{DOMAIN}.{entry.entry_id}.weather" in hass_storage
+
+    freezer.tick(timedelta(hours=5))
+    revived = HeliosForecastCoordinator(hass, entry)
+    await revived.async_refresh()
+
+    assert revived.last_update_success
+    assert asked[0] == 60 and asked[1] <= 3
+    assert is_continuous(revived.weather_series)
+    assert len(revived.weather_series.times) >= 60 * 24
+
+
+async def test_a_restart_while_the_service_is_down_starts_from_the_stored_weather(
+    hass, hass_storage, monkeypatch, freezer
+) -> None:
+    """It used to leave the entry in setup_retry, every sensor unavailable (#88)."""
+    entry = _entry(hass)
+    _service(monkeypatch)
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    await coordinator.async_refresh()
+    await async_flush_stores(hass, freezer)
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", AsyncMock(return_value=None))
+
+    freezer.tick(timedelta(hours=5))
+    revived = HeliosForecastCoordinator(hass, entry)
+    await revived.async_refresh()
+    assert revived.last_update_success
+
+    # A forecast a day old is no longer one: better to say so than to serve it as today's.
+    freezer.tick(timedelta(hours=24))
+    late = HeliosForecastCoordinator(hass, entry)
+    await late.async_refresh()
+    assert late.last_update_success is False
+
+
+async def test_stored_weather_from_another_place_or_damaged_is_ignored(hass, hass_storage, monkeypatch) -> None:
+    entry = _entry(hass)
+    key = f"{DOMAIN}.{entry.entry_id}.weather"
+    for data in (
+        {"place": "0.0000,0.0000,x", "fetched_at": dt_util.utcnow().isoformat(), "series": {}},
+        {"place": None},
+        ["not", "a", "dict"],
+    ):
+        hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+        asked = _service(monkeypatch)
+        coordinator = HeliosForecastCoordinator(hass, entry)
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert asked == [60]
+
+
+async def test_a_hole_in_the_weather_is_filled_by_the_full_window(hass, monkeypatch, freezer) -> None:
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    asked: list = []
+
+    async def _short(_session, _lat, _lon, *, past_days=0, forecast_days=7):
+        asked.append(past_days)
+        # The partial answer starts a day after the last hour held.
+        now = dt_util.utcnow() + timedelta(days=0 if past_days == 60 else 30)
+        return make_weather_series(now, past_days=past_days, forecast_days=forecast_days)
+
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", _short)
+    await coordinator.async_refresh()
+    freezer.tick(timedelta(hours=1))
+    await coordinator.async_refresh()
+
+    assert asked[0] == 60 and asked[1] < 60 and asked[2] == 60
+    assert is_continuous(coordinator.weather_series)
+
+
+def _labelled_service(monkeypatch, label) -> list:
+    """The same service, its temperature telling when or where an hour was fetched for."""
+    asked: list = []
+
+    async def _fetch(_session, lat, _lon, *, past_days=0, forecast_days=7):
+        asked.append(past_days)
+        series = make_weather_series(dt_util.utcnow(), past_days=past_days, forecast_days=forecast_days)
+        return replace(series, temp=[label(lat)] * len(series.times))
+
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", _fetch)
+    return asked
+
+
+async def test_a_step_that_fails_after_the_fetch_leaves_no_old_weather_dated_as_new(hass, monkeypatch, freezer) -> None:
+    """The instant and the series are kept together: apart, days-old weather passed for fresh, and the
+    hours it had only forecast stayed in the history the learning reads."""
+    day = {"value": 1.0}
+    asked = _labelled_service(monkeypatch, lambda _lat: day["value"])
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    await coordinator.async_refresh()
+    first_fetch = dt_util.utcnow()
+
+    freezer.tick(timedelta(days=5))
+    day["value"] = 2.0
+    with monkeypatch.context() as broken:
+        broken.setattr(coordinator, "_build_residual_map", AsyncMock(side_effect=RuntimeError("recorder")))
+        await coordinator.async_refresh()
+    assert coordinator.last_update_success is False
+
+    freezer.tick(timedelta(hours=2))
+    await coordinator.async_refresh()
+
+    assert asked[1] >= 5  # the gap was asked for
+    series = coordinator.weather_series
+    since = [temp for t, temp in zip(series.times, series.temp) if t >= first_fetch]
+    assert since and set(since) == {2.0}
+
+
+async def test_moving_the_home_starts_the_history_over(hass, monkeypatch, freezer) -> None:
+    asked = _labelled_service(monkeypatch, lambda lat: lat)
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    await coordinator.async_refresh()
+
+    await hass.config.async_update(latitude=10.0, longitude=10.0)
+    freezer.tick(timedelta(minutes=5))  # even with an answer a few minutes old in hand
+    await coordinator.async_refresh()
+
+    assert asked == [60, 60]
+    assert set(coordinator.weather_series.temp) == {10.0}
+
+
+async def test_a_restart_without_a_network_starts_from_the_stored_weather(
+    hass, hass_storage, monkeypatch, freezer, caplog
+) -> None:
+    """After a power cut the router is often slower than Home Assistant: an error, not an empty answer."""
+    entry = _entry(hass)
+    _service(monkeypatch)
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    await coordinator.async_refresh()
+    await async_flush_stores(hass, freezer)
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", AsyncMock(side_effect=OSError("no route to host")))
+
+    freezer.tick(timedelta(hours=2))
+    revived = HeliosForecastCoordinator(hass, entry)
+    await revived.async_refresh()
+
+    assert revived.last_update_success
+    assert "no route to host; reusing the last successful fetch" in caplog.text
 
 
 # --- battery SoC projection: the "off" reasons ------------------------------------------------
