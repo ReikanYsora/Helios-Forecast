@@ -187,6 +187,20 @@ async def test_transient_empty_response_reuses_last_good_weather(hass, monkeypat
     assert "reusing the last successful fetch" in caplog.text
 
 
+async def test_a_long_outage_ends_up_unavailable_rather_than_out_of_date(hass, monkeypatch, freezer) -> None:
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    _service(monkeypatch)
+    await coordinator.async_refresh()
+    for failure in (AsyncMock(return_value=None), AsyncMock(side_effect=OSError("down"))):
+        monkeypatch.setattr(coordinator_mod, "fetch_weather", failure)
+        freezer.tick(timedelta(hours=11))
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+    freezer.tick(timedelta(hours=3))
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success is False
+
+
 async def test_empty_response_without_prior_fetch_fails_update(hass, monkeypatch) -> None:
     entry = _entry(hass)
     coordinator = HeliosForecastCoordinator(hass, entry)

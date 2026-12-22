@@ -74,7 +74,7 @@ from .openmeteo import (
     series_from_dict,
     series_to_dict,
 )
-from .refresh import STORED_FORECAST_MAX_AGE, WEATHER_MAX_AGE, past_days_needed
+from .refresh import REUSE_MAX_AGE, WEATHER_MAX_AGE, past_days_needed
 from .reliability import SKILL_WINDOW_DAYS, Reliability, compute_reliability
 from .statistics import (
     ARCHIVED_SERIES,
@@ -300,7 +300,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         except Exception as err:  # noqa: BLE001 - no network and no answer are the same to a forecast
             weather, failure, cause = None, f"Open-Meteo fetch failed: {err}", err
         # A fetch that failed should not blank the forecast: reuse the last good one so the model still
-        # runs, for as long as the service stays silent. What that series does not gain is knowledge of
+        # runs, for up to a day. What that series does not gain is knowledge of
         # the hours since, which is why the archive is bounded by the fetch instant; with nothing in
         # hand, or nothing recent enough, the refresh still fails.
         if weather is None and self.weather_series is not None and self._may_reuse_weather():
@@ -460,11 +460,10 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         return series
 
     def _may_reuse_weather(self) -> bool:
-        """Whether the series in hand may stand in for an answer that did not come."""
-        if self.data is not None:
-            return True  # it has already produced a forecast in this session
+        """Whether the series in hand may stand in for an answer that did not come. For a day, and no longer:
+        past that, sensors that say they do not know are worth more than figures nobody can tell are old."""
         fetched_at = self._weather_fetched_at
-        return fetched_at is not None and dt_util.utcnow() - fetched_at < STORED_FORECAST_MAX_AGE
+        return fetched_at is not None and dt_util.utcnow() - fetched_at < REUSE_MAX_AGE
 
     async def _load_weather(self, place: str) -> None:
         """Take up the weather the previous session left, when it is for this place and these models."""

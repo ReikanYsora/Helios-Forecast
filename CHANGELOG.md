@@ -7,37 +7,46 @@ date-based versioning scheme (`YEAR.MONTH.PATCH`).
 
 ## 2026.12.0
 
-One subject, and it could not wait: the load this integration puts on Open-Meteo. Its maintainer
-wrote to say so (#106), and he was right on both counts. Open-Meteo is free, it is what every forecast
-here is made of, and it deserves better. **Please update**: the fix only works where it is installed.
+Corrections only. Three months of your reports went unanswered; this release goes through them, and starts
+with the one that could not wait: the load this integration puts on Open-Meteo. Its maintainer wrote to say so (#106),
+and he was right. Open-Meteo is free, and every forecast here is made of it. **Please update**: that
+fix only works where it is installed.
 
-### Fixed: installations no longer all ask at the same second
+### Fixed: far fewer requests to Open-Meteo
 
-The hourly refresh was pinned to HH:07:00 on every installation, and the half-hourly one followed at
-HH:37. Each installation now has a moment of its own, drawn from its entry and stable across restarts,
-and the two refreshes together spread the user base over the whole hour. A refused request also
-waits longer before it tries again, and a random while, so that those refused together do not return
-together. The idea of a phase per entry and of jittered retries comes from @togo42 (#92), thank you.
+Every installation asked at HH:07 and HH:37, and each request carried the last sixty days again. Each one now
+has a moment of its own, spread over the whole hour; the past is downloaded once, kept and completed; and
+nothing is asked while the weather in hand is less than fifty minutes old. A refused request waits longer, and a
+random while, before it tries again. The phase per entry and the jittered retries come from @togo42 (#92).
+The "returned no weather data" lines (#67, #77, #78, #89) came largely from that crowd and should become rare.
 
-### Fixed: the past is downloaded once
+### Fixed: snow on the ground is not snow on the panels (#103)
 
-Every refresh asked for the last sixty days again, twice an hour. The past does not change. It is now
-downloaded once, kept, and completed: a regular request carries the forecast and the last two
-or three days. Nothing is asked at all while the weather in hand is less than fifty minutes old, which makes
-one round of requests an hour where there were two.
+One centimetre of snow around the house was enough to hold the forecast down for weeks, on roofs that had shed
+theirs in two days. Each line of panels now carries its own cover: a snowfall covers it, and the snow slides off in
+mild or sunny hours, faster the steeper the panels. Hours under snow no longer count in the learning. Flat panels
+still wait for the thaw. Thank you to those who posted their figures day by day: they are what this was checked against.
 
-### Fixed: a restart no longer depends on a slow answer
+### Fixed: starting up
 
-The weather is kept on disk, so a restart starts from it instead of asking for sixty days again. When
-Open-Meteo is slow or silent at that moment, or the network not up yet, the forecast runs on what is stored, for up to a day,
-where the entry used to stay in "retrying setup" with every sensor unavailable (#88). The very first download,
-the only heavy one left, is given sixty seconds instead of thirty.
+- A slow database no longer cancels the setup (#102). The first forecast comes from physics and weather, and the learning
+  joins as soon as Home Assistant has started.
+- A slow or silent Open-Meteo, or a network not up yet, no longer leaves the entry in "retrying setup" (#88): the weather
+  is kept on disk and used for up to a day. Past that, the sensors turn unavailable rather than out of date.
 
-The same goes for a connection that fails while Home Assistant runs: the last forecast stays up, where every
-sensor used to turn unavailable until the next refresh.
+### Fixed: the battery projection
 
-The "Open-Meteo returned no weather data" lines in the log (#67, #77, #78, #89) came largely from that
-crowd at HH:07. They should become rare as installations update.
+- The grid is counted again. Home Assistant changed how the Energy dashboard stores it, and the projection had been
+  leaving it out (#75, by @Al3xand3r1987). It is likely why some sunny days were predicted far from full (#72).
+- The time of the highest charge no longer jumps between two days that both end up full (#100).
+
+### Fixed: the rest
+
+- The inverter limits hold after the learned refinement, which could go above them (#93, by @togo42).
+- Clock-change days have their real 23 or 25 hours (#91, by @togo42).
+- A production meter that goes silent and then catches up no longer teaches a dark sky (#71), nor raises "production at
+  night" (#79).
+- Wh and MWh sensors are documented as supported, which they are (#104, by @StephanSch).
 
 ---
 

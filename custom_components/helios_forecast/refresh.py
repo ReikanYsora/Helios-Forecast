@@ -17,9 +17,9 @@ WEATHER_MAX_AGE = timedelta(minutes=50)
 # How far a fetch reaches back past what is already held. The service publishes a past hour with a
 # delay and may still revise it, so the hours before the last fetch are asked for again.
 OVERLAP_DAYS = 2
-# A series read back from disk may stand in for a failed fetch only while it is this recent. Older than
-# that it still spares the history, but a forecast must come from the service.
-STORED_FORECAST_MAX_AGE = timedelta(hours=24)
+# The series in hand, read back from disk or not, may stand in for a failed fetch only while it is this
+# recent. Older than that it still spares the history, but a forecast must come from the service.
+REUSE_MAX_AGE = timedelta(hours=24)
 
 
 def refresh_phase(entry_id: str) -> tuple[int, int]:
