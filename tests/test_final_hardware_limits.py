@@ -53,7 +53,7 @@ def _weather() -> WeatherSeries:
 
 def _library(ratio: float | None = 1.4) -> list[AnalogSample]:
     sun = sun_position(NOON, LAT, LON)
-    return [AnalogSample(sun.altitude, sun.azimuth, 30.0, 6300.0, 20.0, ratio) for _ in range(40)]
+    return [AnalogSample(sun.altitude, sun.azimuth, 100.0, 6300.0, 20.0, ratio) for _ in range(40)]
 
 
 @pytest.mark.parametrize("archive", [False, True])

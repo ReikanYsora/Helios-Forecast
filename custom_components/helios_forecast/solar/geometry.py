@@ -1,22 +1,21 @@
 """Solar position math.
 
-Pure functions, no Home Assistant imports. A simplified declination +
-equation-of-time model. Measured against astral's own solar position, hourly
-through a whole year at eight latitudes from Singapore to Reykjavik: mean
-altitude error 0.16 to 0.45 deg per site, worst single hour 1.62 deg, at
-Anchorage. The error is largest at low sun and high latitude, which is where the
-forecast is smallest, so it is cheap enough to call per point and accurate
-enough for hourly PV.
+Pure functions, no Home Assistant imports. The low-precision almanac formulas
+of the US Naval Observatory: about a hundredth of a degree through this century, for the same few
+operations as the school formula they replace. That one, a sine of the day of the year, left the sun up to
+1 degree too low around both equinoxes, and at a low sun the light a tilted panel receives goes with the
+inverse of the height.
 """
 
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import NamedTuple
 
 _D = math.pi / 180.0
+_J2000 = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
 
 
 class SunPosition(NamedTuple):
@@ -41,13 +40,17 @@ def sun_position(moment: datetime, lat: float, lon: float) -> SunPosition:
 
     hour = when.hour + when.minute / 60.0 + when.second / 3600.0
 
-    # Day of year, 1-based.
-    ref = datetime(when.year, 1, 1, tzinfo=timezone.utc) - timedelta(days=1)
-    doy = math.floor((when - ref).total_seconds() / 86_400.0)
+    # Days since J2000.0, then the sun along the ecliptic: mean longitude, mean anomaly, true longitude.
+    n = (when - _J2000).total_seconds() / 86_400.0
+    mean_lon = (280.460 + 0.9856474 * n) % 360.0
+    anomaly = _D * (357.528 + 0.9856003 * n)
+    ecliptic = _D * (mean_lon + 1.915 * math.sin(anomaly) + 0.020 * math.sin(2.0 * anomaly))
+    obliquity = _D * (23.439 - 0.0000004 * n)
 
-    decl = 23.45 * math.sin(_D * (360.0 / 365.0) * (doy - 81))
-    b = _D * (360.0 / 365.0) * (doy - 81)
-    eot = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)
+    decl = math.asin(math.sin(obliquity) * math.sin(ecliptic)) / _D
+    right_ascension = math.atan2(math.cos(obliquity) * math.sin(ecliptic), math.cos(ecliptic)) / _D
+    # Equation of time, minutes: the mean sun against the true one.
+    eot = 4.0 * ((mean_lon - right_ascension + 180.0) % 360.0 - 180.0)
 
     # Hour angle normalised to [-180, 180] so its sign reliably marks AM vs PM
     # at longitudes far from Greenwich (without this, NYC / Tokyo / Sydney land

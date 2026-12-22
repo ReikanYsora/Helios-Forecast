@@ -21,10 +21,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from .geometry import sun_position
 from .power import PvLayout, WeatherSample, compute_pv_power_per_array
+from .series import sample_series
 
 # Learning window and cell grid.
 LEARN_DAYS = 60
@@ -91,6 +92,10 @@ class SkyResidualInput:
     now_ms: float
     # Hours a panel was under snow: what they produced says nothing of the sky.
     snowy: List[bool] = field(default_factory=list)
+
+
+def _read(inp: SkyResidualInput, column: Sequence[Optional[float]], ms: float) -> Optional[float]:
+    return sample_series((), column, ms, inp.cloud_times)
 
 
 def _dt(ms: float) -> datetime:
@@ -201,16 +206,9 @@ def build_sky_residual_map(inp: SkyResidualInput) -> Optional[SkyResidualMap]:
             continue
 
         ci = _nearest_cloud_idx(inp.cloud_times, mid)
-        cloud = _clamp_pct(inp.cloud[ci]) if ci >= 0 else 0.0
-        ghi = inp.shortwave[ci] if ci >= 0 else None
-        direct = inp.direct[ci] if ci >= 0 else None
-        diffuse = inp.diffuse[ci] if ci >= 0 else None
-        temp = inp.temp[ci] if ci >= 0 else None
-        wind = inp.wind[ci] if ci >= 0 else None
         if 0 <= ci < len(inp.snowy) and inp.snowy[ci]:
             continue
-
-        sample = WeatherSample(cloud=cloud, ghi=ghi, direct=direct, diffuse=diffuse, temp=temp, wind=wind)
+        cloud = _clamp_pct(_read(inp, inp.cloud, mid))
 
         w_sum_kwh = 0.0
         w_n = 0
@@ -219,6 +217,17 @@ def build_sky_residual_map(inp: SkyResidualInput) -> Optional[SkyResidualMap]:
             moment = _dt(sub_t)
             if sun_position(moment, inp.lat, inp.lon).altitude <= 0:
                 continue
+            # The weather of that instant, as the forecast reads it. The value at the top of the hour stood
+            # for all of it, which lagged the sun by half an hour: too little light every morning, too much every
+            # evening, and the map learned the opposite of both.
+            sample = WeatherSample(
+                cloud=_clamp_pct(_read(inp, inp.cloud, sub_t)),
+                ghi=_read(inp, inp.shortwave, sub_t),
+                direct=_read(inp, inp.direct, sub_t),
+                diffuse=_read(inp, inp.diffuse, sub_t),
+                temp=_read(inp, inp.temp, sub_t),
+                wind=_read(inp, inp.wind, sub_t),
+            )
             pcts = compute_pv_power_per_array(moment, inp.lat, inp.lon, sample, inp.layout)
             # The entry-level cap on top of the per-array ones, exactly as the forecast path applies
             # them. Left off, a DC-oversized array teaches the map that the sky is dimmer than it is

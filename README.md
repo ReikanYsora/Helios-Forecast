@@ -216,13 +216,14 @@ better as it sees more of your history.
 
 ## How it learns
 
-It starts from physics: Open-Meteo horizontal irradiance transposed onto each panel
-orientation, the direct and diffuse split, snow cover, combined with your
-installation geometry and a cell-temperature derate so hot days are not
-over-predicted.
+It starts from physics: horizontal irradiance from Open-Meteo, the mean of four
+weather services, transposed onto each panel orientation, the direct and diffuse
+split, the snow lying on the panels, combined with your installation geometry, a
+cell-temperature derate so hot days are not over-predicted, and what a low sun
+usually loses to roofs, trees and haze.
 
 Then it stops trusting the physics alone. It learns a correction from your home's
-own recorded production, matching past hours on cloud cover, sun geometry and
+own recorded production, matching past hours on the light, sun geometry and
 outdoor temperature, and reading each of them as the ratio between what your
 installation made and what the physics said it would, so that today's geometry
 stays the physics' business and the history only says how your site departs from
@@ -345,3 +346,7 @@ Helios Forecast, a self-learning solar forecast integration for Home Assistant.
 Copyright (C) 2026 Jérôme CREMOUX (ReikanYsora).
 
 Licensed under the GNU General Public License v3.0, see [LICENSE](LICENSE).
+
+---
+
+Helios is built by ReikanYsora, in partnership with AI (Claude). Every decision, and every release, is mine.

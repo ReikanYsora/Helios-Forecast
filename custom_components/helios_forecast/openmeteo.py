@@ -1,14 +1,14 @@
 """Open-Meteo client.
 
-Thin transport over ``/v1/forecast``. Hourly cloud layers
-(``cloud_cover_low/mid/high``, fused into one weighted cover),
-``shortwave_radiation_instant``, ``direct_radiation_instant``,
-``diffuse_radiation_instant``, ``temperature_2m``, ``wind_speed_10m``,
-``snow_depth``, ``snowfall``. Values are the per-hour median across
-``pick_models_for_location`` (a regional high-resolution model paired with a
-global one). A second, best-effort call over a
-wider model ensemble adds only the cross-model cloud spread, a
-forecast-uncertainty signal.
+Thin transport over ``/v1/forecast``, in two calls. The first carries the light
+(``shortwave_radiation_instant``, ``diffuse_radiation_instant``) from four independent
+global models, averaged: that is what decides the forecast, and four models are wrong
+together less often than two. Their ``cloud_cover`` comes along to say how far they
+disagree, a forecast-uncertainty signal. The second carries the rest, the cloud layers
+(``cloud_cover_low/mid/high``, fused into one weighted cover), ``temperature_2m``,
+``wind_speed_10m``, ``snow_depth``, ``snowfall``, as the per-hour median across
+``pick_models_for_location`` (a regional high-resolution model paired with a global one).
+Both are needed. Together they weigh what the two calls they replace did.
 
 No unit parameters are sent, so Open-Meteo returns its defaults (W/m2 for
 irradiance, degC, snow depth in metres, snowfall in centimetres). URL construction and parsing are pure
@@ -60,25 +60,15 @@ _HISTORY_TIMEOUT_S = 60
 _HISTORY_ATTEMPTS = 2
 _HISTORY_DAYS = 14
 
-WEATHER_HOURLY = (
-    "cloud_cover_low,cloud_cover_mid,cloud_cover_high,"
-    "shortwave_radiation_instant,direct_radiation_instant,diffuse_radiation_instant,"
-    "temperature_2m,wind_speed_10m,snow_depth,snowfall"
-)
-# The ensemble spread call needs only the aggregate cover to measure model disagreement.
-WEATHER_SPREAD_HOURLY = "cloud_cover"
-
-# Wider ensemble, used only for the cross-model cloud spread (a forecast-uncertainty signal). The
-# weather VALUES come from pick_models_for_location; this call runs alongside and we read the per-hour
-# disagreement across these models. Open-Meteo suffixes each variable key with the model name. A broad,
-# global-ish set: models that do not cover the location return nulls and drop out of the spread.
-WEATHER_MODELS = (
-    "ecmwf_ifs025",
-    "gfs_seamless",
-    "icon_seamless",
-    "gem_seamless",
-    "meteofrance_seamless",
-)
+WEATHER_HOURLY = "cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,wind_speed_10m,snow_depth,snowfall"
+# The direct light is what is left of the total once the diffuse is taken out: not asked for, it is a third
+# of the request saved.
+LIGHT_HOURLY = "shortwave_radiation_instant,diffuse_radiation_instant,cloud_cover"
+# Four global models from four weather services, none derived from another. Replayed on forty installations over
+# nine weeks, on the forecasts of the day before, their mean beats the regional model and ECMWF together, and
+# beats each of them alone; GFS and Meteo-France's global model added nothing to it. Each covers the whole world,
+# so an installation on a border or an island is served like any other.
+LIGHT_MODELS = ("ecmwf_ifs025", "icon_seamless", "gem_seamless", "ukmo_seamless")
 
 
 # Regional high-resolution model (paired with a global one for the median) and its coverage box, per
@@ -140,20 +130,20 @@ def pick_models_for_location(lat: float, lon: float) -> list[str]:
 @dataclass(frozen=True)
 class WeatherSeries:
     """Parallel hourly arrays, times are UTC-aware datetimes. Values are the
-    per-hour median across pick_models_for_location."""
+    per-hour mean across LIGHT_MODELS for the light, the per-hour median across
+    pick_models_for_location for the rest."""
 
     times: list[datetime]
     cloud: list[float | None]  # weighted cover % (low + 0.6*mid + 0.2*high), 0 where a layer was missing
-    shortwave: list[float]  # GHI, W/m2 (instant)
-    direct: list[float]  # W/m2 on the horizontal
-    diffuse: list[float]  # W/m2 on the horizontal
+    shortwave: list[float | None]  # GHI, W/m2 (instant)
+    direct: list[float | None]  # W/m2 on the horizontal
+    diffuse: list[float | None]  # W/m2 on the horizontal
     temp: list[float]  # degC
     wind: list[float]  # Open-Meteo default (km/h)
     snow: list[float]  # snow depth on the ground, metres
-    # Per-hour standard deviation of cloud cover across the ensemble models (model disagreement),
-    # overlaid from the best-effort ensemble call. Empty when that call yielded nothing. Read as a
+    # Per-hour standard deviation of cloud cover across LIGHT_MODELS (model disagreement). Read as a
     # forecast-uncertainty signal by the reliability index.
-    # None where the ensemble said nothing about an hour, never 0.0: a missing answer is not the
+    # None where the models said nothing about an hour, never 0.0: a missing answer is not the
     # models agreeing perfectly, and the reliability index reads this as agreement.
     cloud_spread: list[Optional[float]] = field(default_factory=list)
     # Snow fallen during the hour that ends at each time, centimetres. It decides what is on the panels
@@ -162,20 +152,12 @@ class WeatherSeries:
 
 
 def build_weather_url(
-    lat: float, lon: float, *, past_days: int = 0, forecast_days: int = 7, ensemble: bool = False
+    lat: float, lon: float, *, past_days: int = 0, forecast_days: int = 7, light: bool = False
 ) -> str:
-    """URL for the weather (forecast inputs) request.
-
-    Default (``ensemble=False``) fetches the full variable set over ``pick_models_for_location``
-    (median-fused). ``ensemble=True`` fetches only the aggregate cover over the
-    wider model set, used to derive the cross-model cloud spread.
-    """
-    if ensemble:
-        models = ",".join(WEATHER_MODELS)
-        hourly = WEATHER_SPREAD_HOURLY
-    else:
-        models = ",".join(pick_models_for_location(lat, lon))
-        hourly = WEATHER_HOURLY
+    """URL of one of the two requests: the light over ``LIGHT_MODELS``, or everything else over
+    ``pick_models_for_location``."""
+    models = ",".join(LIGHT_MODELS if light else pick_models_for_location(lat, lon))
+    hourly = LIGHT_HOURLY if light else WEATHER_HOURLY
     return (
         f"{_BASE_URL}"
         f"?latitude={lat:.4f}"
@@ -244,9 +226,10 @@ def cloud_effective(low: Optional[float], mid: Optional[float], high: Optional[f
 
 
 def parse_weather(payload: dict[str, Any]) -> WeatherSeries | None:
-    """Build a WeatherSeries from an Open-Meteo payload, fusing the picker models to the per-hour
-    median and the three cloud layers into one weighted cover. Returns None when there are no
-    timestamps or no cloud layers. Works for a single-model response too (median of one = the value)."""
+    """Build a WeatherSeries from the second request, fusing the picker models to the per-hour median and
+    the three cloud layers into one weighted cover, the light left at None (see ``with_light``). Returns None
+    when there are no timestamps or no cloud layers. Works for a single-model response too (median of one =
+    the value)."""
     hourly = payload.get("hourly") or {}
     time_strs = hourly.get("time") or []
     low_arrays = _model_arrays(hourly, "cloud_cover_low")
@@ -266,57 +249,67 @@ def parse_weather(payload: dict[str, Any]) -> WeatherSeries | None:
     return WeatherSeries(
         times=parse_times(time_strs),
         cloud=cloud,
-        shortwave=fuse("shortwave_radiation_instant"),
-        direct=fuse("direct_radiation_instant"),
-        diffuse=fuse("diffuse_radiation_instant"),
+        shortwave=[None] * n,
+        direct=[None] * n,
+        diffuse=[None] * n,
         temp=fuse("temperature_2m"),
         wind=fuse("wind_speed_10m"),
         snow=fuse("snow_depth"),
         snowfall=fuse("snowfall"),
-        # Baseline zero spread aligned to times; the ensemble call overlays the real cross-model spread.
         cloud_spread=[None] * n,
     )
 
 
-def parse_cloud_spread(payload: dict[str, Any]) -> tuple[list[datetime], list[float]] | None:
-    """(times, per-hour cloud spread) from an ENSEMBLE payload, or None when unusable.
+@dataclass(frozen=True)
+class Light:
+    """The first request, read: the light and how far the models disagree on the cloud, hour by hour."""
 
-    The spread is the standard deviation of cloud cover across the models at each hour. Returned
-    with its own times so it can be overlaid onto the values series by timestamp, even if the
-    two responses ever cover slightly different hours.
+    times: list[datetime]
+    shortwave: list[float | None]
+    diffuse: list[float | None]
+    cloud_spread: list[float | None]
+
+
+def parse_light(payload: dict[str, Any]) -> Light | None:
+    """The light from its payload, averaged over the models that answered each hour, or None when unusable.
+
+    A model counts for an hour only with both of its figures: its total set against another one's diffuse would
+    be a sky nobody forecast. The spread is the standard deviation of the cloud cover across the models, None
+    where fewer than two spoke.
     """
     hourly = payload.get("hourly") or {}
     time_strs = hourly.get("time") or []
-    # "cloud_cover" is a string-prefix of the per-layer keys ("cloud_cover_low" and friends), so
-    # _model_arrays' prefix match would fold them into this aggregate lookup if a payload ever
-    # carried both key families at once. Today the values and ensemble calls are two separate HTTP
-    # responses, so this never happens. An assert would not help: the only caller catches every
-    # exception, so it would read as "no spread this refresh", which downstream reads as the models
-    # agreeing perfectly. Refuse the payload and say why.
-    if any(k.startswith(("cloud_cover_low", "cloud_cover_mid", "cloud_cover_high")) for k in hourly):
-        _LOGGER.warning(
-            "Ensemble response carries per-layer cloud keys as well as the aggregate; "
-            "the cross-model spread is skipped this refresh rather than read from the wrong arrays"
-        )
+    pairs = [
+        (total, hourly.get(key.replace("shortwave", "diffuse", 1)) or [])
+        for key, total in hourly.items()
+        if key.startswith("shortwave_radiation_instant") and isinstance(total, list)
+    ]
+    clouds = _model_arrays(hourly, "cloud_cover")
+    shortwave: list[float | None] = []
+    diffuse: list[float | None] = []
+    for i in range(len(time_strs)):
+        both = [v for v in (_finite_at([total, scattered], i) for total, scattered in pairs) if len(v) == 2]
+        shortwave.append(sum(v[0] for v in both) / len(both) if both else None)
+        diffuse.append(sum(min(v) for v in both) / len(both) if both else None)
+    if not any(v is not None for v in shortwave):
         return None
-    cloud_arrays = _model_arrays(hourly, "cloud_cover")
-    if not time_strs or not any(cloud_arrays):
-        return None
-    spread = [_stdev(_finite_at(cloud_arrays, i)) or 0.0 for i in range(len(time_strs))]
-    return parse_times(time_strs), spread
+    spread = [_stdev(_finite_at(clouds, i)) for i in range(len(time_strs))]
+    return Light(times=parse_times(time_strs), shortwave=shortwave, diffuse=diffuse, cloud_spread=spread)
 
 
-def _overlay_cloud_spread(
-    series: WeatherSeries, spread_times: list[datetime], spread_vals: list[float]
-) -> WeatherSeries:
-    """Return ``series`` with the ensemble cloud spread aligned onto its own hours, None where absent.
-
-    The ensemble call is best effort and its window does not always match; an hour it did not cover
-    has no spread, which is not the same as a spread of zero. Filled with zero it reads downstream as
-    every model agreeing exactly, and the published reliability rises on a call that failed.
-    """
-    by_time = dict(zip(spread_times, spread_vals))
-    return replace(series, cloud_spread=[by_time.get(t) for t in series.times])
+def with_light(series: WeatherSeries, light: Light) -> WeatherSeries:
+    """``series`` with the light laid on its own hours, None where the light says nothing."""
+    at = {t: i for i, t in enumerate(light.times)}
+    rows = [at.get(t) for t in series.times]
+    shortwave = [None if i is None else light.shortwave[i] for i in rows]
+    diffuse = [None if i is None else light.diffuse[i] for i in rows]
+    return replace(
+        series,
+        shortwave=shortwave,
+        diffuse=diffuse,
+        direct=[None if g is None or d is None else g - d for g, d in zip(shortwave, diffuse)],
+        cloud_spread=[None if i is None else light.cloud_spread[i] for i in rows],
+    )
 
 
 _SERIES_FIELDS = ("cloud", "shortwave", "direct", "diffuse", "temp", "wind", "snow", "cloud_spread", "snowfall")
@@ -407,17 +400,6 @@ async def _fetch_parsed(
     return None
 
 
-async def _ensemble_spread(
-    session: ClientSession, url: str, timeout_s: Optional[float] = None, attempts: Optional[int] = None
-) -> Optional[tuple[list[datetime], list[float]]]:
-    """Best-effort ensemble fetch: any failure, whether a bad response exhausting its retries or a
-    raised transport error, reads as 'no spread this refresh' instead of failing the whole call."""
-    try:
-        return await _fetch_parsed(session, url, parse_cloud_spread, timeout_s, attempts)
-    except Exception:
-        return None
-
-
 async def fetch_weather(
     session: ClientSession,
     lat: float,
@@ -426,30 +408,27 @@ async def fetch_weather(
     past_days: int = 0,
     forecast_days: int = 7,
 ) -> WeatherSeries | None:
-    """GET the weather inputs. The picker-median call carries the values (required); a second,
-    best-effort ensemble call adds only the cross-model cloud spread. The two hit independent
-    Open-Meteo endpoints and are fetched concurrently, so a slow or retried values call does not also
-    serialize the ensemble call's own latency on top of it. If the ensemble call fails, the values
-    series is returned with a zero spread rather than failing the whole refresh."""
-    base_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days)
-    ensemble_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, ensemble=True)
+    """GET the weather inputs: the light and the rest, two independent requests sent together, so a slow or
+    retried one does not add its own wait to the other. None when either is missing: a forecast needs both,
+    and the caller stands in with what it already holds."""
+    light_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, light=True)
+    rest_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days)
     heavy = past_days > _HISTORY_DAYS
     timeout_s = _HISTORY_TIMEOUT_S if heavy else _REQUEST_TIMEOUT_S
     attempts = _HISTORY_ATTEMPTS if heavy else _RETRY_ATTEMPTS
-    # return_exceptions so a raised values call does not leave the ensemble call running with nobody
-    # holding it: gather cancels nothing on the first failure, and that task is created here rather
-    # than by the config entry, so unloading the entry would not reach it either.
-    series, spread = await asyncio.gather(
-        _fetch_parsed(session, base_url, parse_weather, timeout_s, attempts),
-        _ensemble_spread(session, ensemble_url, timeout_s, attempts),
+    # return_exceptions so a raised call does not leave the other running with nobody holding it: gather
+    # cancels nothing on the first failure, and that task is created here rather than by the config entry,
+    # so unloading the entry would not reach it either.
+    series, light = await asyncio.gather(
+        _fetch_parsed(session, rest_url, parse_weather, timeout_s, attempts),
+        _fetch_parsed(session, light_url, parse_light, timeout_s, attempts),
         return_exceptions=True,
     )
-    # Both are settled by now, so nothing is left running. The values call's failure is still the
-    # caller's to handle, and becomes the retry it was before; the ensemble call's is not.
-    if isinstance(series, BaseException):
-        raise series
-    if series is None:
+    # Both are settled by now, so nothing is left running. The failure is the caller's to handle, and becomes
+    # the retry it was before.
+    for answer in (series, light):
+        if isinstance(answer, BaseException):
+            raise answer
+    if series is None or light is None or isinstance(series, BaseException) or isinstance(light, BaseException):
         return None
-    if isinstance(spread, BaseException) or spread is None:
-        return series
-    return _overlay_cloud_spread(series, spread[0], spread[1])
+    return with_light(series, light)

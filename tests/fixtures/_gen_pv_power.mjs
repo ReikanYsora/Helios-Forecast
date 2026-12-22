@@ -43,10 +43,14 @@ function getSunPosition(date, lat, lon)
 {
     const D    = Math.PI / 180;
     const H    = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
-    const doy  = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000);
-    const decl = 23.45 * Math.sin(D * (360 / 365) * (doy - 81));
-    const B    = D * (360 / 365) * (doy - 81);
-    const eot  = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const n    = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+    const L    = (280.460 + 0.9856474 * n) % 360;
+    const g    = D * (357.528 + 0.9856003 * n);
+    const lam  = D * (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g));
+    const eps  = D * (23.439 - 0.0000004 * n);
+    const decl = Math.asin(Math.sin(eps) * Math.sin(lam)) / D;
+    const ra   = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / D;
+    const eot  = 4 * ((((L - ra + 180) % 360) + 360) % 360 - 180);
     let ha = 15 * (H + lon / 15 + eot / 60 - 12);
     ha = ((ha + 180) % 360 + 360) % 360 - 180;
     const sinA = Math.sin(D * lat) * Math.sin(D * decl)
@@ -109,7 +113,7 @@ function computePvPower(date, lat, lon, cloudCoverPct, panel, ctx)
         const tCell = cellTemperatureC(ctx.airTempC, poaEff, ctx.windMs ?? 0);
         pStc *= thermalDerating(tCell);
     }
-    return Math.max(0, Math.min(100, pStc * SYSTEM_LOSS_FACTOR * 100));
+    return Math.max(0, Math.min(100, pStc * (1 - 0.75 * Math.exp(-Math.max(0, alt) / 13)) * SYSTEM_LOSS_FACTOR * 100));
 }
 
 // ---- scenarios -------------------------------------------------------------

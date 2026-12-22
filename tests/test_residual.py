@@ -168,7 +168,7 @@ def _low_sun_buckets() -> list[ProductionBucket]:
     """Early and late hours, where the model is small enough that several times it is still an hour
     the panels could physically have delivered. At midday the plausibility guard bites first."""
     buckets = []
-    for day in (20, 21, 22):
+    for day in range(12, 23):
         for hour in (5, 18):
             start = datetime(2026, 6, day, hour, tzinfo=timezone.utc).timestamp() * 1000.0
             buckets.append(ProductionBucket(start_ms=start, end_ms=start + 3_600_000, kwh=0.0))

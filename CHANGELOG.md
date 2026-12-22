@@ -7,7 +7,7 @@ date-based versioning scheme (`YEAR.MONTH.PATCH`).
 
 ## 2026.12.0
 
-Corrections only. Three months of your reports went unanswered; this release goes through them, and starts
+Three months of your reports went unanswered; this release goes through them, makes the forecast better, and starts
 with the one that could not wait: the load this integration puts on Open-Meteo. Its maintainer wrote to say so (#106),
 and he was right. Open-Meteo is free, and every forecast here is made of it. **Please update**: that
 fix only works where it is installed.
@@ -19,6 +19,27 @@ has a moment of its own, spread over the whole hour; the past is downloaded once
 nothing is asked while the weather in hand is less than fifty minutes old. A refused request waits longer, and a
 random while, before it tries again. The phase per entry and the jittered retries come from @togo42 (#92).
 The "returned no weather data" lines (#67, #77, #78, #89) came largely from that crowd and should become rare.
+
+### Improved: the forecast itself
+
+Everything here was measured by replaying the whole forecast on installations of the public benchmark, with the weather
+as it was announced the day before, from 20 October to 21 December. Thank you to everyone who shares their data: this is
+what it is for. On 57 installations kept aside from the tuning, the error is **9 % smaller hour by hour and 6 % smaller
+over the day**, and 91 % of them come out ahead. It is not magic: most of what is left is the weather being wrong.
+
+- **A new installation starts much closer.** Close to the horizon, roofs, trees and haze take more than half of what the
+  physics promises, by nearly the same amount everywhere, and each home had to learn it alone. The model now knows it. On
+  256 installations, before any learning, it goes from 24 % too high to 2 %.
+- **Four weather services instead of two** for the light (ECMWF, DWD, Environment Canada, Met Office), averaged. It weighs
+  no more on Open-Meteo than the two requests it replaces.
+- **Past hours are matched on the light, not on the cloud cover**, and more closely on where the sun stands, so the shadow
+  of a chimney stays where it falls.
+- **The low / high band is there from the first days**, for nearly every daylight hour (#99). It used to vanish whenever
+  the sky was a little unusual.
+- **The sun is where it really is.** It was up to one degree too low in spring and autumn.
+- The learning compared each hour's production with the weather at the start of that hour. It now follows it all along.
+
+Your history is read again with the new method at the first start: there is nothing to do, and nothing to relearn.
 
 ### Fixed: snow on the ground is not snow on the panels (#103)
 

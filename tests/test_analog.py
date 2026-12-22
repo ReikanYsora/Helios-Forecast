@@ -1,6 +1,6 @@
 """Tests for the analog-ensemble refinement.
 
-Pure: builds a library of (sun geometry + cloud -> actual watts) samples, looks up
+Pure: builds a library of (sun geometry + clearness -> actual watts) samples, looks up
 the nearest analogs, and blends their median + P10/P90 band into the forecast.
 Runnable with ``python3 tests/test_analog.py`` or pytest.
 """
@@ -8,6 +8,7 @@ Runnable with ``python3 tests/test_analog.py`` or pytest.
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -18,17 +19,16 @@ from custom_components.helios_forecast.analog import (  # noqa: E402
     BAND_MIN_CONFIDENCE,
     AnalogSample,
     _az_diff,
-    _sample_series,
     _weighted_percentiles,
     build_library,
     enrich_archive_points,
     enrich_points,
     predict,
-    series_epochs,
 )
 from custom_components.helios_forecast.forecast import ForecastPoint  # noqa: E402
 from custom_components.helios_forecast.openmeteo import WeatherSeries  # noqa: E402
 from custom_components.helios_forecast.solar.geometry import sun_position  # noqa: E402
+from custom_components.helios_forecast.solar.series import sample_series, series_epochs  # noqa: E402
 
 UTC = timezone.utc
 
@@ -60,7 +60,7 @@ def test_weighted_percentiles_monotonic() -> None:
 def test_predict_median_and_confidence() -> None:
     # Tight cluster of analogs at one condition, all producing ~2000 W. Temperature matches the
     # query on both sides so the missing-data penalty does not enter into it.
-    lib = [AnalogSample(alt=40.0, az=180.0, cloud=50.0, watt=2000.0 + (i % 5) * 10, temp=20.0) for i in range(40)]
+    lib = [AnalogSample(alt=40.0, az=180.0, clear=50.0, watt=2000.0 + (i % 5) * 10, temp=20.0) for i in range(40)]
     band = predict(lib, 40.0, 180.0, 50.0, temp=20.0)
     assert band is not None
     assert 1980.0 <= band.p50 <= 2060.0
@@ -69,8 +69,8 @@ def test_predict_median_and_confidence() -> None:
 
 
 def test_predict_low_confidence_far_conditions() -> None:
-    lib = [AnalogSample(alt=10.0, az=90.0, cloud=0.0, watt=500.0) for _ in range(40)]
-    # Query a very different geometry + cloud: analogs are far, confidence collapses.
+    lib = [AnalogSample(alt=10.0, az=90.0, clear=0.0, watt=500.0) for _ in range(40)]
+    # Query a very different geometry + sky: analogs are far, confidence collapses.
     band = predict(lib, 60.0, 270.0, 100.0)
     assert band is not None
     assert band.confidence < 0.35
@@ -85,15 +85,15 @@ def test_temperature_influences_match() -> None:
     # Same sky + geometry, two temperature regimes producing differently (hot panels produce less).
     # The match must lean toward the analogs whose temperature is closest to the query, so a cool
     # query reads higher than a hot one; without the temperature feature both would return the mix.
-    cool = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=3000.0, temp=5.0) for _ in range(40)]
-    hot = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=2000.0, temp=35.0) for _ in range(40)]
+    cool = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=3000.0, temp=5.0) for _ in range(40)]
+    hot = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=2000.0, temp=35.0) for _ in range(40)]
     lib = cool + hot
     band_cool = predict(lib, 40.0, 180.0, 30.0, temp=5.0)
     band_hot = predict(lib, 40.0, 180.0, 30.0, temp=35.0)
     assert band_cool is not None and band_hot is not None
     assert band_cool.p50 > band_hot.p50
     # No query temperature: every analog takes the same missing-data penalty, so the match
-    # falls back to geometry+cloud alone (still a valid band, just untied to either regime).
+    # falls back to geometry+sky alone (still a valid band, just untied to either regime).
     band_none = predict(lib, 40.0, 180.0, 30.0)
     assert band_none is not None
 
@@ -103,7 +103,7 @@ def test_a_library_with_no_temperature_is_still_usable() -> None:
     every analog beyond it at once: the confidence falls to zero, the band disappears and the blend
     hands the forecast back to the bare physics, on a site whose weather simply carries no
     temperature. The penalty must order the analogs without silencing them."""
-    lib = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=1000.0, temp=None) for _ in range(40)]
+    lib = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=1000.0, temp=None) for _ in range(40)]
 
     band = predict(lib, 40.0, 180.0, 30.0, temp=20.0)
 
@@ -113,12 +113,12 @@ def test_a_library_with_no_temperature_is_still_usable() -> None:
 
 
 def test_missing_temperature_is_penalised_not_a_perfect_match() -> None:
-    # Three equally-sized groups at identical geometry+cloud (so distance is temperature-only),
+    # Three equally-sized groups at identical geometry+sky (so distance is temperature-only),
     # tagged with distinct watts so the winning group is visible in the percentiles: an exact
     # temperature match, a small real mismatch, and no temperature reading at all.
-    exact = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=1000.0, temp=20.0) for _ in range(10)]
-    small_mismatch = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=2000.0, temp=21.0) for _ in range(10)]
-    no_temp = [AnalogSample(alt=40.0, az=180.0, cloud=30.0, watt=3000.0, temp=None) for _ in range(10)]
+    exact = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=1000.0, temp=20.0) for _ in range(10)]
+    small_mismatch = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=2000.0, temp=21.0) for _ in range(10)]
+    no_temp = [AnalogSample(alt=40.0, az=180.0, clear=30.0, watt=3000.0, temp=None) for _ in range(10)]
     lib = exact + small_mismatch + no_temp
     band = predict(lib, 40.0, 180.0, 30.0, temp=20.0)
     assert band is not None
@@ -134,8 +134,8 @@ def test_sample_series_clamps_outside_range() -> None:
     times = [datetime(2026, 1, 1, h, tzinfo=UTC) for h in range(3)]
     values = [10.0, 20.0, 30.0]
     epochs = series_epochs(times)
-    assert _sample_series(times, values, epochs[0] - 1000.0, epochs) == 10.0
-    assert _sample_series(times, values, epochs[-1] + 1000.0, epochs) == 30.0
+    assert sample_series(times, values, epochs[0] - 1000.0, epochs) == 10.0
+    assert sample_series(times, values, epochs[-1] + 1000.0, epochs) == 30.0
 
 
 def test_sample_series_interpolates_between_brackets() -> None:
@@ -143,9 +143,9 @@ def test_sample_series_interpolates_between_brackets() -> None:
     values = [10.0, 20.0, 30.0]
     epochs = series_epochs(times)
     mid = (epochs[0] + epochs[1]) / 2.0
-    assert _sample_series(times, values, mid, epochs) == 15.0
+    assert sample_series(times, values, mid, epochs) == 15.0
     # epochs argument is optional: recomputing internally must agree.
-    assert _sample_series(times, values, mid) == 15.0
+    assert sample_series(times, values, mid) == 15.0
 
 
 def test_sample_series_skips_missing_bracket_side() -> None:
@@ -154,14 +154,14 @@ def test_sample_series_skips_missing_bracket_side() -> None:
     epochs = series_epochs(times)
     # Querying inside [hour0, hour1] where hour1 is missing falls back to hour0's value.
     just_after_0 = epochs[0] + 1.0
-    assert _sample_series(times, values, just_after_0, epochs) == 10.0
+    assert sample_series(times, values, just_after_0, epochs) == 10.0
     # Querying inside [hour1, hour2] where hour1 is missing falls back to hour2's value.
     just_before_2 = epochs[2] - 1.0
-    assert _sample_series(times, values, just_before_2, epochs) == 30.0
+    assert sample_series(times, values, just_before_2, epochs) == 30.0
 
 
 def test_sample_series_empty_series_returns_none() -> None:
-    assert _sample_series([], [], 0.0) is None
+    assert sample_series([], [], 0.0) is None
 
 
 def _june_noon(hour: int) -> datetime:
@@ -253,7 +253,7 @@ def test_enrich_points_past_untouched_future_blended() -> None:
     # Seed the library at the future point's exact sun position so analogs are close. Temperature
     # matches the weather series below so the missing-data penalty does not enter into it.
     sun = sun_position(fut.t, lat, lon)
-    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=30.0, watt=2500.0, temp=20.0) for _ in range(40)]
+    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, clear=0.0, watt=2500.0, temp=20.0) for _ in range(40)]
     times = [_june_noon(h) for h in range(24)]
     weather = WeatherSeries(
         times=times,
@@ -280,7 +280,7 @@ def test_enrich_points_future_night_gets_zero_band() -> None:
     now = _june_noon(12)
     night = ForecastPoint(t=_june_noon(1) + timedelta(days=1), pv_w=0.0, pv_raw_w=0.0)
 
-    lib = [AnalogSample(alt=10.0, az=180.0, cloud=30.0, watt=1000.0, temp=20.0)]
+    lib = [AnalogSample(alt=10.0, az=180.0, clear=30.0, watt=1000.0, temp=20.0)]
     times = [_june_noon(h) for h in range(24)]
     weather = WeatherSeries(
         times=times,
@@ -320,7 +320,7 @@ def test_ceiling_caps_overprediction() -> None:
     fut = ForecastPoint(t=_june_noon(13), pv_w=6500.0, pv_raw_w=6500.0)  # physical over-predicts
     sun = sun_position(fut.t, lat, lon)
     # Temperature matches _flat_weather()'s 20.0 so the missing-data penalty does not enter into it.
-    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=30.0, watt=4500.0, temp=20.0) for _ in range(10)]
+    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, clear=0.0, watt=4500.0, temp=20.0) for _ in range(10)]
     out = enrich_points([fut], lib, _flat_weather(), lat, lon, now)
     assert out[0].pv_w <= 4500.0 * 1.25 + 1e-6  # capped at p90 * margin, well below the physical 6500
     assert out[0].pv_w < 6500.0
@@ -334,7 +334,7 @@ def test_enrich_archive_points_caps_a_past_point_enrich_points_would_leave_untou
     lat, lon = 45.0, 0.0
     past = ForecastPoint(t=_june_noon(13), pv_w=6500.0, pv_raw_w=6500.0)  # physical over-predicts
     sun = sun_position(past.t, lat, lon)
-    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=30.0, watt=4500.0, temp=20.0) for _ in range(10)]
+    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, clear=0.0, watt=4500.0, temp=20.0) for _ in range(10)]
 
     # enrich_points, called with "now" after the point, leaves it exactly as the raw model (the
     # bug: this is what the archive pipeline used to do for every single one of its points).
@@ -360,7 +360,7 @@ def test_ceiling_skipped_when_analogs_thin() -> None:
     now = _june_noon(12)
     fut = ForecastPoint(t=_june_noon(13), pv_w=6500.0, pv_raw_w=6500.0)
     sun = sun_position(fut.t, lat, lon)
-    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=30.0, watt=4500.0) for _ in range(3)]
+    lib = [AnalogSample(alt=sun.altitude, az=sun.azimuth, clear=0.0, watt=4500.0) for _ in range(3)]
     out = enrich_points([fut], lib, _flat_weather(), lat, lon, now)
     assert out[0].pv_w > 4500.0 * 1.25  # no ceiling applied with thin support
 
@@ -409,6 +409,35 @@ def test_build_library_carries_a_ratio_when_the_layout_is_known() -> None:
     assert build_library(prod, _weather_flat(ghi=0.0), lat, lon, _layout(), 3200.0)[0].ratio is None
 
 
+def test_the_sky_is_compared_by_its_light_and_not_by_its_cloud() -> None:
+    """The same 80 % of cloud is a veil one day and a lid the next: only the light tells them apart."""
+    lat, lon = 45.0, 0.0
+    noon = _june_noon(12)
+    prod = [_Bucket(noon.timestamp() * 1000.0, (noon + timedelta(hours=1)).timestamp() * 1000.0, 1.0)]
+    veil, lid = (build_library(prod, _weather_flat(80.0, ghi), lat, lon)[0] for ghi in (700.0, 100.0))
+    assert 65.0 < veil.clear < 85.0 and 5.0 < lid.clear < 15.0
+    # Without any light announced, the cloud cover says what it can.
+    blind = replace(_weather_flat(0.0), shortwave=[None] * 24)
+    assert build_library(prod, blind, lat, lon)[0].clear == 100.0
+
+
+def test_a_shadow_stays_where_it_falls() -> None:
+    """A chimney hides the sun at one place in the sky; the open hours beside it must not be read into it."""
+    open_sky = [AnalogSample(25.0, 180.0, 90.0, 2000.0, 10.0, ratio=1.0) for _ in range(40)]
+    shaded = [AnalogSample(25.0, 210.0, 90.0, 600.0, 10.0, ratio=0.3) for _ in range(15)]
+    band = predict(open_sky + shaded, 25.0, 208.0, 90.0, temp=10.0, on_ratio=True)
+    assert band is not None and band.p50 == 0.3
+
+
+def test_the_last_weeks_count_more_than_the_first() -> None:
+    lat, lon = 45.0, 0.0
+    first = datetime(2026, 6, 1, 12, tzinfo=UTC)
+    days = [first + timedelta(days=d) for d in (0, 30, 60)]
+    prod = [_Bucket(d.timestamp() * 1000.0, (d + timedelta(hours=1)).timestamp() * 1000.0, 1.0) for d in days]
+    library = build_library(prod, _weather_flat(), lat, lon)
+    assert [round(s.weight, 3) for s in library] == [0.25, 0.5, 1.0]
+
+
 def test_ratio_samples_need_a_spread() -> None:
     from custom_components.helios_forecast.analog import ratio_samples
 
@@ -437,7 +466,7 @@ def test_ratio_analogs_follow_todays_physics_not_yesterdays_watts() -> None:
     fut = ForecastPoint(t=_june_noon(9), pv_w=2000.0, pv_raw_w=2000.0)
     sun = sun_position(fut.t, lat, lon)
     lib = [
-        AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=30.0, watt=1000.0, temp=20.0, ratio=0.9) for _ in range(40)
+        AnalogSample(alt=sun.altitude, az=sun.azimuth, clear=70.0, watt=1000.0, temp=20.0, ratio=0.9) for _ in range(40)
     ]
     weather = _weather_flat(cloud=30.0)
     out = enrich_points([fut], lib, weather, lat, lon, now)[0]
@@ -445,7 +474,7 @@ def test_ratio_analogs_follow_todays_physics_not_yesterdays_watts() -> None:
     assert abs(out.pv_w - 1800.0) < 60.0
     assert out.pv_p10 is not None and abs(out.pv_p10 - 1800.0) < 60.0
     # The same library without ratios is read as watts and drags the point toward 1000 W.
-    watts_only = [AnalogSample(alt=s.alt, az=s.az, cloud=s.cloud, watt=s.watt, temp=s.temp) for s in lib]
+    watts_only = [AnalogSample(alt=s.alt, az=s.az, clear=s.clear, watt=s.watt, temp=s.temp) for s in lib]
     assert enrich_points([fut], watts_only, weather, lat, lon, now)[0].pv_w < 1200.0
 
 

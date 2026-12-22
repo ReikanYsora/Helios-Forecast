@@ -1,7 +1,7 @@
 """Analog-ensemble forecast refinement.
 
 Instead of trusting a generic physical model, look up past hours whose conditions
-(sun geometry + cloud cover) resemble the hour being forecast, and read what the
+(sun geometry, clearness of the sky, temperature) resemble the hour being forecast, and read what the
 installation ACTUALLY produced then, as a ratio to what the physical model said for
 those same hours. The median ratio applied to today's physics is a site-calibrated
 point forecast (it carries the real shading, soiling, orientation error and inverter
@@ -31,24 +31,30 @@ import math
 from bisect import bisect_right
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import List, Optional, Sequence, TypeGuard
+from typing import List, Optional
 
 from .forecast import ForecastPoint, limit_forecast_power
 from .openmeteo import WeatherSeries
 from .solar.geometry import sun_position
+from .solar.irradiance import clear_sky_ghi, cloud_transmission
 from .solar.snow import snowy_hours
 from .solar.power import PvLayout, WeatherSample, compute_pv_power_per_array
 from .solar.residual import ProductionBucket, capped_model_kwh, implausible_hour
+from .solar.series import is_finite, sample_series, series_epochs
 
-# Feature weights in the (normalised) distance. Cloud is the variable that drives
-# production at a fixed geometry, so it dominates; altitude sets the available
-# energy; temperature is a modest secondary (panels lose ~0.35 %/degC of cell heat,
-# so hot analogs produce a little less); azimuth matters least (the day is roughly
-# symmetric morning/afternoon).
-_W_CLOUD = 1.0
-_W_ALT = 0.7
-_W_TEMP = 0.3
-_W_AZ = 0.3
+# Feature weights in the (normalised) squared distance. Measured by replaying the whole chain on forty
+# installations of the public benchmark, on the weather as it was forecast the day before, over the nine
+# weeks to 21 December. The neighbourhood of these values is flat, so they are round.
+# The sky is compared by its clearness, the share of a cloudless sky's light the weather announces, and not by
+# the cloud cover: the same 80 % of cloud is a veil one day and a lid the next.
+_W_CLEAR = 1.0
+# Where the sun stands decides what a chimney or a tree hides, and one hour can tell two very different
+# stories 15 degrees apart, so these weigh far more than the size of the range suggests.
+_W_ALT = 5.0
+_W_AZ = 2.0
+_W_TEMP = 0.2
+# An hour of the past counts half after this long: leaves fall, the sun sinks behind a roof.
+_HALF_LIFE_MS = 30 * 24 * 3_600_000.0
 # Outdoor temperature (degC) that normalises to one unit of distance: a ~15 degC gap
 # is treated as a full "feature away", so temperature nudges the match without
 # overriding cloud/geometry.
@@ -62,14 +68,11 @@ _TEMP_MISSING_PENALTY = _W_TEMP * (4.0 / _TEMP_SCALE) ** 2
 
 # Kernel bandwidth on the squared normalised distance for the analog weights.
 _BANDWIDTH2 = 0.02
-# Analogs closer than this squared distance count toward the confidence tally.
-_CLOSE_D2 = 0.04
-# Close-analog count at which confidence saturates to 1. Measured on the fleet, that saturation is
-# reached by almost every query once a site has a month of history, and at weight 1 the blend is not
-# a blend: it publishes the analog median and discards the residual-corrected physics. Holding the
-# weight to about 0.4 was measured to help, but it moves the published point without moving the
-# p10/p90 band with it, and the band's own calibration was measured against the point as it stands.
-# The two are one change and need measuring together, on the thirty clean days rather than on four.
+# Analogs closer than this squared distance count toward the confidence tally. Wide on purpose: the kernel
+# above already ranks the analogs, this only asks whether the installation has anything to say. Held tight,
+# it handed the forecast back to the sky map on every unusual hour, and the map was further off.
+_CLOSE_D2 = 0.25
+# Close-analog count at which confidence saturates to 1.
 _CONFIDENCE_FULL = 25
 # Below this confidence we keep the blended point but do not surface a band.
 BAND_MIN_CONFIDENCE = 0.35
@@ -95,16 +98,21 @@ _RATIO_MIN_SAMPLES = 24
 # Sub-hourly model samples per production bucket, as the residual map does, so an hour that straddles
 # sunrise is not judged on its midpoint alone.
 _MODEL_SUBSAMPLES = 4
+# At a grazing sun the clear-sky formula is a guess, and the ratio to it can be anything.
+_CLEAR_MAX = 120.0
+# The sky around a forecast point is read over the hour centred on it, as long as a production bucket.
+_HALF_HOUR_MS = 1_800_000.0
 
 
 @dataclass(frozen=True)
 class AnalogSample:
     alt: float  # sun altitude, degrees (only daytime samples are kept)
     az: float  # sun azimuth, degrees
-    cloud: float  # cloud cover, %
+    clear: float  # light announced, % of what a cloudless sky would send
     watt: float  # actual production at that hour, W
     temp: Optional[float] = None  # outdoor temperature at that hour, degC (None when unavailable)
     ratio: Optional[float] = None  # actual / physical model at that hour, None when the model was too small
+    weight: float = 1.0  # recency, 1 for the last hour of the library
 
 
 @dataclass(frozen=True)
@@ -114,52 +122,6 @@ class AnalogBand:
     p90: float
     confidence: float  # 0..1
     ceiling: Optional[float] = None  # learned production cap (W), or None when analog support is thin
-
-
-def _finite(v: object) -> TypeGuard[float]:
-    return isinstance(v, (int, float)) and math.isfinite(v)
-
-
-def series_epochs(times: Sequence[datetime]) -> List[float]:
-    """The epoch-ms axis for an hourly series, computed once so callers can reuse it across many
-    ``_sample_series`` lookups instead of rebuilding it (thousands of ``.timestamp()`` calls) each time."""
-    return [t.timestamp() * 1000.0 for t in times]
-
-
-def _sample_series(
-    times: Sequence[datetime],
-    values: Sequence[Optional[float]],
-    ms: float,
-    epochs: Optional[List[float]] = None,
-) -> Optional[float]:
-    """Linearly interpolate an hourly field (cloud, temperature, ...) at epoch-ms ``ms``,
-    guarding gaps at either end and missing samples in the bracket. ``epochs`` may be supplied
-    (``series_epochs(times)``) to avoid rebuilding the axis on every call."""
-    if not times:
-        return None
-    if epochs is None:
-        epochs = series_epochs(times)
-    if ms <= epochs[0]:
-        return values[0] if (len(values) > 0 and _finite(values[0])) else None
-    if ms >= epochs[-1]:
-        last = values[len(epochs) - 1] if len(epochs) - 1 < len(values) else None
-        return last if _finite(last) else None
-    # Bracket.
-    lo, hi = 0, len(epochs) - 1
-    while hi - lo > 1:
-        mid = (lo + hi) // 2
-        if epochs[mid] <= ms:
-            lo = mid
-        else:
-            hi = mid
-    a = values[lo] if lo < len(values) else None
-    b = values[hi] if hi < len(values) else None
-    if a is None or not math.isfinite(a):
-        return b if (b is not None and math.isfinite(b)) else None
-    if b is None or not math.isfinite(b):
-        return a
-    f = (ms - epochs[lo]) / (epochs[hi] - epochs[lo])
-    return a + (b - a) * f
 
 
 def _model_watts(
@@ -176,16 +138,6 @@ def _model_watts(
     k = layout.total_kwp * 10.0
     if k <= 0:
         return None
-    ms_mid = (b.start_ms + b.end_ms) / 2.0
-    cloud = _sample_series(weather.times, weather.cloud, ms_mid, w_epochs)
-    sample = WeatherSample(
-        cloud=cloud if cloud is not None else 0.0,
-        ghi=_sample_series(weather.times, weather.shortwave, ms_mid, w_epochs),
-        direct=_sample_series(weather.times, weather.direct, ms_mid, w_epochs),
-        diffuse=_sample_series(weather.times, weather.diffuse, ms_mid, w_epochs),
-        temp=_sample_series(weather.times, weather.temp, ms_mid, w_epochs),
-        wind=_sample_series(weather.times, weather.wind, ms_mid, w_epochs),
-    )
     total = 0.0
     n = 0
     for i in range(_MODEL_SUBSAMPLES):
@@ -193,6 +145,15 @@ def _model_watts(
         moment = datetime.fromtimestamp(sub_ms / 1000.0, tz=timezone.utc)
         if sun_position(moment, lat, lon).altitude <= 0:
             continue
+        cloud = sample_series(weather.times, weather.cloud, sub_ms, w_epochs)
+        sample = WeatherSample(
+            cloud=cloud if cloud is not None else 0.0,
+            ghi=sample_series(weather.times, weather.shortwave, sub_ms, w_epochs),
+            direct=sample_series(weather.times, weather.direct, sub_ms, w_epochs),
+            diffuse=sample_series(weather.times, weather.diffuse, sub_ms, w_epochs),
+            temp=sample_series(weather.times, weather.temp, sub_ms, w_epochs),
+            wind=sample_series(weather.times, weather.wind, sub_ms, w_epochs),
+        )
         pcts = compute_pv_power_per_array(moment, lat, lon, sample, layout)
         total += min(cap_w, capped_model_kwh(pcts, layout, k) * 1000.0)
         n += 1
@@ -201,6 +162,31 @@ def _model_watts(
     # hour against the mean power of all of it, and every bucket straddling sunrise or sunset then
     # reads as a site producing a fraction of what it should.
     return total / _MODEL_SUBSAMPLES if n else None
+
+
+def _clearness(
+    weather: WeatherSeries, w_epochs: Optional[List[float]], lat: float, lon: float, start_ms: float, end_ms: float
+) -> Optional[float]:
+    """The light the weather announces between two instants, in percent of what a cloudless sky would send.
+
+    None when it says nothing of the sky at all. Where only the cloud cover is known, that is what it lets through.
+    """
+    light = clear_sky = 0.0
+    for i in range(_MODEL_SUBSAMPLES):
+        ms = start_ms + (i + 0.5) * (end_ms - start_ms) / _MODEL_SUBSAMPLES
+        alt = sun_position(datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc), lat, lon).altitude
+        if alt <= 0:
+            continue
+        full = clear_sky_ghi(alt)
+        ghi = sample_series(weather.times, weather.shortwave, ms, w_epochs)
+        if ghi is None or ghi < 0:
+            cloud = sample_series(weather.times, weather.cloud, ms, w_epochs)
+            if cloud is None:
+                continue
+            ghi = full * cloud_transmission(cloud)
+        light += ghi
+        clear_sky += full
+    return min(_CLEAR_MAX, 100.0 * light / clear_sky) if clear_sky > 0 else None
 
 
 def build_library(
@@ -212,19 +198,20 @@ def build_library(
     inverter_max_w: float = math.inf,
 ) -> List[AnalogSample]:
     """Turn the production history into analog samples: actual watts tagged with the sun geometry and
-    cloud cover at that hour, and, when the layout is known, the ratio of those watts to the physical
+    the clearness of the sky at that hour, and, when the layout is known, the ratio of those watts to the physical
     model's for the same hour. Night hours are dropped."""
     out: List[AnalogSample] = []
     w_epochs = series_epochs(weather.times) if weather.times else None
     floor_w = max(_RATIO_MODEL_FLOOR_W, _RATIO_MODEL_FLOOR_FRAC * layout.total_kwp * 1000.0) if layout else None
     snowy = snowy_hours(weather, layout) if layout is not None and w_epochs else []
+    last_ms = max(((b.start_ms + b.end_ms) / 2.0 for b in production), default=0.0)
     for b in production:
         kwh = getattr(b, "kwh", None)
         # Negative as well as non-finite: a meter that is reset, replaced or restored from an older
         # backup writes one enormous negative hour into the recorder, and clamping it to zero would
         # file a bright hour in the library as one where the sky gave nothing. The residual map
         # already refuses those (solar/residual.py); the library refuses them on the same grounds.
-        if not _finite(kwh) or kwh < 0:
+        if not is_finite(kwh) or kwh < 0:
             continue
         # And the other side of the same meter accident: an hour above anything the panels can deliver.
         if layout is not None and implausible_hour(kwh, b.start_ms, b.end_ms, layout.total_kwp):
@@ -245,17 +232,22 @@ def build_library(
             hour = bisect_right(w_epochs, mid_ms) - 1
             if 0 <= hour < len(snowy) and snowy[hour]:
                 continue
-        cloud = _sample_series(weather.times, weather.cloud, mid_ms, w_epochs)
-        if cloud is None:
+        clear = _clearness(weather, w_epochs, lat, lon, b.start_ms, b.end_ms)
+        if clear is None:
             continue
-        temp = _sample_series(weather.times, weather.temp, mid_ms, w_epochs)
+        temp = sample_series(weather.times, weather.temp, mid_ms, w_epochs)
         watt = kwh * 1000.0
         ratio = None
         if layout is not None:
             model = _model_watts(b, weather, w_epochs, lat, lon, layout, inverter_max_w)
             if model is not None and floor_w is not None and model >= floor_w:
                 ratio = watt / model
-        out.append(AnalogSample(alt=sun.altitude, az=sun.azimuth, cloud=cloud, watt=watt, temp=temp, ratio=ratio))
+        weight = 0.5 ** ((last_ms - mid_ms) / _HALF_LIFE_MS)
+        out.append(
+            AnalogSample(
+                alt=sun.altitude, az=sun.azimuth, clear=clear, watt=watt, temp=temp, ratio=ratio, weight=weight
+            )
+        )
     return out
 
 
@@ -296,11 +288,11 @@ def predict(
     library: List[AnalogSample],
     alt: float,
     az: float,
-    cloud: float,
+    clear: float,
     temp: Optional[float] = None,
     on_ratio: bool = False,
 ) -> Optional[AnalogBand]:
-    """Weighted P10/P50/P90 among the analogs nearest to (alt, az, cloud, temperature), of the
+    """Weighted P10/P50/P90 among the analogs nearest to (alt, az, clearness, temperature), of the
     actual production in watts, or of its ratio to the model when `on_ratio` (every sample must then
     carry one, see ratio_samples). None when the library is empty. A pair where either side has no
     temperature reading takes the fixed missing-data penalty instead of a real temperature distance."""
@@ -310,21 +302,21 @@ def predict(
     for s in library:
         dalt = (s.alt - alt) / 90.0
         daz = _az_diff(s.az, az) / 180.0
-        dcl = (s.cloud - cloud) / 100.0
-        d2 = _W_ALT * dalt * dalt + _W_AZ * daz * daz + _W_CLOUD * dcl * dcl
+        dcl = (s.clear - clear) / 100.0
+        d2 = _W_ALT * dalt * dalt + _W_AZ * daz * daz + _W_CLEAR * dcl * dcl
         if temp is not None and s.temp is not None:
             dtemp = (s.temp - temp) / _TEMP_SCALE
             d2 += _W_TEMP * dtemp * dtemp
         else:
             d2 += _TEMP_MISSING_PENALTY
-        scored.append((d2, s.ratio if on_ratio else s.watt))
+        scored.append((d2, s.ratio if on_ratio else s.watt, s.weight))
     scored.sort(key=lambda x: x[0])
     top = scored[:_K]
     if not top:
         return None
-    weighted = [(watt, math.exp(-d2 / (2.0 * _BANDWIDTH2))) for d2, watt in top]
+    weighted = [(value, weight * math.exp(-d2 / (2.0 * _BANDWIDTH2))) for d2, value, weight in top]
     p10, p50, p90 = _weighted_percentiles(weighted, (0.10, 0.50, 0.90))
-    n_close = sum(1 for d2, _ in top if d2 <= _CLOSE_D2)
+    n_close = sum(1 for d2, _, _ in top if d2 <= _CLOSE_D2)
     confidence = min(1.0, n_close / _CONFIDENCE_FULL)
     ceiling = p90 * _CEILING_MARGIN if n_close >= _CEILING_MIN_ANALOGS else None
     return AnalogBand(p10=p10, p50=p50, p90=p90, confidence=confidence, ceiling=ceiling)
@@ -350,9 +342,9 @@ def _enrich_one(
         # from dusk to dawn and punching a nightly hole into their statistics.
         return replace(p, pv_p10=0.0, pv_p90=0.0)
     ms = p.t.timestamp() * 1000.0
-    cloud = _sample_series(weather.times, weather.cloud, ms, w_epochs)
-    temp = _sample_series(weather.times, weather.temp, ms, w_epochs)
-    band = predict(library, sun.altitude, sun.azimuth, cloud if cloud is not None else 50.0, temp, on_ratio=on_ratio)
+    clear = _clearness(weather, w_epochs, lat, lon, ms - _HALF_HOUR_MS, ms + _HALF_HOUR_MS)
+    temp = sample_series(weather.times, weather.temp, ms, w_epochs)
+    band = predict(library, sun.altitude, sun.azimuth, clear if clear is not None else 50.0, temp, on_ratio=on_ratio)
     if band is None:
         return p
     scale = p.pv_raw_w if on_ratio else 1.0
