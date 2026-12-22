@@ -61,6 +61,14 @@ In a step of its own, **Configure** > **Limits and battery details**. Nothing ch
 - **The day sensors carry their hours** (#69) and **a low and a high** (#98): eight days in ten fall between the two.
 - **An address for evcc** (#43): `/api/helios_forecast/evcc`.
 
+### New: what the learning is worth, at your place (#109)
+
+The diagnostics file now compares the physics alone and the learned forecast, both written down the day before, with what
+your meter counted: the average error of each, and how many days each came closer. Proposed and specified by
+@Al3xand3r1987. It starts counting with this version, and only says what it measured, even when the learning loses.
+
+The same file no longer carries your exact coordinates: they are rounded to about ten kilometres.
+
 ### Fixed: snow on the ground is not snow on the panels (#103)
 
 One centimetre of snow around the house was enough to hold the forecast down for weeks, on roofs that had shed

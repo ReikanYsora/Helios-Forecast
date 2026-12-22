@@ -61,7 +61,7 @@ from .checkup import (
     check_entities,
     check_production_history,
 )
-from . import repairs
+from . import gain, repairs
 from .archive import metadata as archive_metadata
 from .analog import build_library, enrich_archive_points, enrich_points
 from .curtailment import FULL_SOC_PCT, flag_curtailed, on_intervals_from_states
@@ -225,6 +225,10 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self._skill_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.day_ahead")
         self._day_ahead: Dict[date, float] = {}
         self._day_ahead_loaded = False
+        # Tomorrow's total by the physics alone and by the learning, written down together (gain.py).
+        self._gain_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.gain")
+        self._gain_pairs: Dict[date, gain.Pair] = {}
+        self._gain_loaded = False
         # What was forecast for each hour, as it stood when that hour began: hour (epoch seconds) -> Wh. The archive
         # is rebuilt with today's knowledge, so it cannot say how the forecast of last Tuesday turned out.
         self._issued_store: Store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.issued")
@@ -425,6 +429,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         # cloud predictability. Reuses the production history already fetched for the residual map, so
         # no extra recorder work.
         day_ahead = await self._record_day_ahead(now, summary)
+        await self._record_gain(now, summary, data)
         reliability = await self.hass.async_add_executor_job(
             compute_reliability, self._production_buckets, day_ahead, weather, now, dt_util.DEFAULT_TIME_ZONE
         )
@@ -811,6 +816,33 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 {"days": {d.isoformat(): kwh for d, kwh in sorted(self._day_ahead.items())}}
             )
         return self._day_ahead
+
+    @staticmethod
+    def _installation(data: Dict[str, Any]) -> str:
+        """What makes two days comparable: the panels, the inverter and the meter."""
+        return repr((lines_from_config(data), data.get(CONF_INVERTER_MAX_KW), learning_from_config(data)))
+
+    async def _record_gain(self, now: datetime, summary: ForecastSummary, data: Dict[str, Any]) -> None:
+        """Write tomorrow down twice, by the physics and by the learning, the first time it is foreseen by both."""
+        if not self._gain_loaded:
+            self._gain_pairs = gain.load(await self._gain_store.async_load())
+            self._gain_loaded = True
+        if len(summary.days) < 2 or not self._history_ready or not self._production_buckets:
+            return
+        day = summary.days[1]
+        # What the limits take away is given back: the physics it is compared with knows none.
+        learned = day.energy_kwh + day.lost_kwh
+        tomorrow = now.date() + timedelta(days=1)
+        if gain.record(self._gain_pairs, tomorrow, day.energy_raw_kwh, learned, now, self._installation(data)):
+            await self._gain_store.async_save(gain.dump(self._gain_pairs))
+
+    def learning_performance(self) -> Dict[str, Any]:
+        """How much closer the learning brought the forecast on this installation, for the diagnostics (#109)."""
+        data = self._config()
+        lat, lon = location_from_config(data, self.hass.config.latitude, self.hass.config.longitude)
+        tz = dt_util.DEFAULT_TIME_ZONE
+        actual = gain.complete_days(self._production_buckets, tz, lat, lon)
+        return gain.compare(self._gain_pairs, actual, dt_util.now().date(), self._installation(data))
 
     async def _keep_issued(self, summary: ForecastSummary, now: datetime) -> None:
         """Note what is forecast for each hour still to come, over and over until it begins, then no more.

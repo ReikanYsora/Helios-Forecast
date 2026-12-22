@@ -1053,3 +1053,31 @@ async def test_a_past_hour_keeps_the_forecast_it_began_with(hass, hass_storage, 
     _with_house(monkeypatch, again, 400.0)
     await again.async_refresh()
     assert again.wh_hours_with_past()[noon] == pytest.approx(morning, abs=0.1)
+
+
+async def test_the_diagnostics_say_what_the_learning_is_worth(hass, hass_storage, monkeypatch, freezer) -> None:
+    from custom_components.helios_forecast.diagnostics import async_get_config_entry_diagnostics
+    from custom_components.helios_forecast.solar.residual import ProductionBucket
+
+    freezer.move_to("2026-06-20 16:20:00+00:00")
+    line = {"tilt": 30, "azimuth": 180, "kwp": 6.0, "latitude": 48.8566, "longitude": 2.3522}
+    entry = _entry(hass, {"arrays": [line], "production_entity": "sensor.pv", "latitude": 48.8566})
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    _with_house(monkeypatch, coordinator, 400.0)
+    start = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) - timedelta(days=3)
+    made = [
+        ProductionBucket((start.timestamp() + 3600 * i) * 1000.0, (start.timestamp() + 3600 * i + 3600) * 1000.0, 0.5)
+        for i in range(24 * 6)
+    ]
+    monkeypatch.setattr(coordinator, "_fetch_change_buckets", AsyncMock(return_value=made))
+    await coordinator.async_refresh()
+    [(tomorrow, pair)] = coordinator._gain_pairs.items()
+    await coordinator.async_refresh()
+    assert coordinator._gain_pairs == {tomorrow: pair} and pair.raw_kwh != pair.learned_kwh
+
+    freezer.move_to("2026-06-22 16:20:00+00:00")
+    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["learning_performance"]["valid_days"] == 1
+    # And the file people attach to a public issue does not say where they live.
+    assert report["config"]["latitude"] == report["config"]["arrays"][0]["latitude"] == 48.9
