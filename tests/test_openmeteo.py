@@ -575,6 +575,23 @@ def test_a_refusal_is_said_and_not_asked_again(status: int) -> None:
     assert len(asked) == 1 and "secret" not in str(caught.value)
 
 
+def test_an_error_that_quotes_the_request_does_not_give_the_key_away() -> None:
+    source = weather_source("https://relay.example/home-7", "k/1")
+
+    class _Failing:
+        def get(self, url):
+            raise OSError(f"too many redirects: {url}")
+
+    with pytest.raises(ConnectionError) as caught:
+        asyncio.run(fetch_weather(_Failing(), 48.0, 2.0, source=source))
+    said = str(caught.value)
+    assert "too many redirects" in said and caught.value.__suppress_context__
+    assert not any(secret in said for secret in ("home-7", "k/1", "k%2F1"))
+    # The public service has nothing to hide.
+    with pytest.raises(OSError, match="api.open-meteo.com"):
+        asyncio.run(fetch_weather(_Failing(), 48.0, 2.0))
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -443,6 +443,20 @@ async def _fetch_parsed(
     return None
 
 
+def _without_secrets(err: BaseException, source: WeatherSource) -> BaseException:
+    """``err``, or the same words without the owner's address and key when it quotes them.
+
+    A transport error can carry the whole address it was sent to, key included; it ends up in the log, and people
+    paste their logs in public issues. The public service has nothing to hide, and keeps its errors as they are.
+    """
+    if source == WeatherSource() or isinstance(err, WeatherRefusedError) or not isinstance(err, Exception):
+        return err
+    words = str(err)
+    for secret in (source.api_key, quote(source.api_key, safe=""), source.url, source.url.removesuffix(_FORECAST_PATH)):
+        words = words.replace(secret, "***") if secret else words
+    return ConnectionError(f"{type(err).__name__}: {words}")
+
+
 async def source_answers(session: ClientSession, lat: float, lon: float, source: WeatherSource) -> bool:
     """Whether ``source`` gives a usable answer right now, asked once and for one day: the check of a form."""
     try:
@@ -481,7 +495,7 @@ async def fetch_weather(
     # the retry it was before.
     for answer in (series, light):
         if isinstance(answer, BaseException):
-            raise answer
+            raise _without_secrets(answer, source) from None
     if series is None or light is None or isinstance(series, BaseException) or isinstance(light, BaseException):
         return None
     return with_light(series, light)
