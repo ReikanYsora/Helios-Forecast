@@ -56,6 +56,8 @@ In a step of its own, **Configure** > **Limits and battery details**. Nothing ch
 
 ### New: more of the forecast, in more places
 
+- **Your own weather source**, in **Configure** > **Weather source**: an Open-Meteo plan with its key, or a server of
+  yours that speaks the same way. Nothing changes if you leave it empty.
 - **A horizon profile per line** (#101, by @incase, and #85), from 24 values to one per degree.
 - **The Energy dashboard keeps the forecast of the days gone by** (#74), as it stood when each hour began. For the days
   before this update, it shows what today's model would have said.

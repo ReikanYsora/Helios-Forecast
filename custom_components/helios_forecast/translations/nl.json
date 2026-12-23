@@ -64,6 +64,7 @@
           "settings": "Instellingen bewerken (locatie, omvormer, productiesensor, accu, beperkingssignaal)",
           "lines": "Paneellijnen bewerken",
           "limits": "Limieten en batterijdetails",
+          "weather": "Weerbron",
           "benchmark": "Deelnemen aan de gemeenschapsbenchmark"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Maak in Home Assistant een schema-helper met je goedkope of gratis uren en kies die hier."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: weerbron",
+        "description": "Voor wie een eigen Open-Meteo-abonnement of een eigen Open-Meteo-server heeft. Laat beide velden leeg om de gratis openbare dienst te gebruiken, zoals bijna iedereen. Een adres ziet eruit als {example}; met een Open-Meteo-abonnement is de sleutel genoeg.",
+        "data": {
+          "weather_url": "Serveradres (optioneel)",
+          "weather_api_key": "API-sleutel (optioneel)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: gemeenschapsbenchmark",
         "description": "Een open meting van hoe nauwkeurig Helios Forecast werkelijk is, op echte installaties, gaandeweg gepubliceerd. Wilt u meedoen? Dat gaat hier: {url}\n\nEr is geen sleutel om aan te vragen en geen account om aan te maken: vink het vakje hieronder aan, en dat is alles. Vink het uit om te stoppen.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Verstuurt eens per uur wat deze installatie voorspelt, zodat het vergeleken kan worden met wat ze werkelijk heeft opgewekt. De resultaten worden openbaar gepubliceerd op {url}. Alleen de geometrie van uw panelen, de voorspelde curve, de gemeten opwekking en de betrouwbaarheidsindex gaan mee: geen entiteitsnamen, geen verbruik, geen andere sensor, en uw coördinaten afgerond op ongeveer een kilometer. Vereist 2026.9.5 of nieuwer, de versie die gemeten wordt. Uit tenzij u het aanzet."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Dit is geen webadres.",
+      "weather_no_answer": "Er kwam geen bruikbaar weer terug. Controleer het adres en de sleutel."
     }
   },
   "selector": {

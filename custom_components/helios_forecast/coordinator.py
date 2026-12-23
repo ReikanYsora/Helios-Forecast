@@ -44,6 +44,8 @@ from .config import (
     lines_from_config,
     location_from_config,
     trend_anchor_hour_from_config,
+    CONF_WEATHER_API_KEY,
+    CONF_WEATHER_URL,
     curtailment_entity_from_config,
     BatteryConfig,
     CONF_BATTERY_CAPACITY_KWH,
@@ -82,6 +84,7 @@ from .openmeteo import (
     pick_models_for_location,
     series_from_dict,
     series_to_dict,
+    weather_source,
 )
 from .refresh import REUSE_MAX_AGE, WEATHER_MAX_AGE, past_days_needed
 from .reliability import SKILL_WINDOW_DAYS, Reliability, compute_reliability
@@ -491,14 +494,20 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         else:
             past_days = LEARN_DAYS
 
-        fresh = await fetch_weather(session, lat, lon, past_days=past_days, forecast_days=FORECAST_DAYS + 1)
+        config = self._config()
+        source = weather_source(config.get(CONF_WEATHER_URL), config.get(CONF_WEATHER_API_KEY))
+        fresh = await fetch_weather(
+            session, lat, lon, past_days=past_days, forecast_days=FORECAST_DAYS + 1, source=source
+        )
         if fresh is None:
             return None
         start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=LEARN_DAYS)
         series = merge_weather(held, fresh, start)
         if past_days < LEARN_DAYS and not is_continuous(series):
             # A hole in the middle would be read as hours without sun. Start over from the full window.
-            whole = await fetch_weather(session, lat, lon, past_days=LEARN_DAYS, forecast_days=FORECAST_DAYS + 1)
+            whole = await fetch_weather(
+                session, lat, lon, past_days=LEARN_DAYS, forecast_days=FORECAST_DAYS + 1, source=source
+            )
             if whole is None:
                 return None
             series = whole

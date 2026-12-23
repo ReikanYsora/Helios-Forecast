@@ -25,6 +25,7 @@ import random
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Callable, List, Optional, TypeVar
+from urllib.parse import quote, urlsplit
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +41,9 @@ except ImportError:  # aiohttp is not installed in the pure-python test env; onl
 
 
 _BASE_URL = "https://api.open-meteo.com/v1/forecast"
+# Where a paid Open-Meteo plan is served: the same query, with its key.
+_CUSTOMER_URL = "https://customer-api.open-meteo.com/v1/forecast"
+_FORECAST_PATH = "/v1/forecast"
 
 _T = TypeVar("_T")
 
@@ -127,6 +131,36 @@ def pick_models_for_location(lat: float, lon: float) -> list[str]:
     return [GLOBAL, "gfs_seamless"]  # elsewhere: two globals
 
 
+class WeatherRefusedError(Exception):
+    """The service answered that it will not serve this installation: a wrong key, an address that is not open to
+    it. Asking again at once changes nothing."""
+
+
+@dataclass(frozen=True)
+class WeatherSource:
+    """Where the weather is asked for. The public service unless the owner says otherwise: a plan of their own, or a
+    server that speaks the same language (Open-Meteo can be self-hosted)."""
+
+    url: str = _BASE_URL
+    api_key: str = field(default="", repr=False)
+
+
+def weather_source(address: Any = None, api_key: Any = None) -> WeatherSource:
+    """The source for a typed address and key, either of them optional.
+
+    The address may stop at the server or carry the whole path. A key alone is an Open-Meteo plan, which has its own
+    address. Raises ValueError for an address that is not one.
+    """
+    key = str(api_key or "").strip()
+    typed = str(address or "").strip().rstrip("/")
+    if not typed:
+        return WeatherSource(_CUSTOMER_URL if key else _BASE_URL, key)
+    parts = urlsplit(typed)
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.query or parts.fragment:
+        raise ValueError("not a web address")
+    return WeatherSource(typed if typed.endswith(_FORECAST_PATH) else typed + _FORECAST_PATH, key)
+
+
 @dataclass(frozen=True)
 class WeatherSeries:
     """Parallel hourly arrays, times are UTC-aware datetimes. Values are the
@@ -152,19 +186,26 @@ class WeatherSeries:
 
 
 def build_weather_url(
-    lat: float, lon: float, *, past_days: int = 0, forecast_days: int = 7, light: bool = False
+    lat: float,
+    lon: float,
+    *,
+    past_days: int = 0,
+    forecast_days: int = 7,
+    light: bool = False,
+    source: WeatherSource = WeatherSource(),
 ) -> str:
     """URL of one of the two requests: the light over ``LIGHT_MODELS``, or everything else over
     ``pick_models_for_location``."""
     models = ",".join(LIGHT_MODELS if light else pick_models_for_location(lat, lon))
     hourly = LIGHT_HOURLY if light else WEATHER_HOURLY
     return (
-        f"{_BASE_URL}"
+        f"{source.url}"
         f"?latitude={lat:.4f}"
         f"&longitude={lon:.4f}"
         f"&hourly={hourly}"
         f"&models={models}"
         f"&past_days={past_days}&forecast_days={forecast_days}&timezone=UTC"
+        + (f"&apikey={quote(source.api_key, safe='')}" if source.api_key else "")
     )
 
 
@@ -366,11 +407,13 @@ def series_from_dict(data: dict[str, Any]) -> WeatherSeries | None:
 async def _get_json(session: ClientSession, url: str, timeout_s: Optional[float] = None) -> Optional[dict]:
     """GET ``url`` as JSON once. None on a non-200, a timeout, or a malformed/non-JSON 200 body, so
     the caller's retry + last-good-reuse path recovers instead of a stalled or garbled response
-    hanging or failing the whole refresh. Other transport errors propagate and become an
-    UpdateFailed, retried on the next cycle."""
+    hanging or failing the whole refresh. A refusal (WeatherRefusedError) and other transport errors
+    propagate and become an UpdateFailed, retried on the next cycle."""
     try:
         async with asyncio.timeout(_REQUEST_TIMEOUT_S if timeout_s is None else timeout_s):
             async with session.get(url) as resp:
+                if resp.status in (401, 403):
+                    raise WeatherRefusedError(f"the weather service refused the request (HTTP {resp.status})")
                 if resp.status != 200:
                     return None
                 try:
@@ -400,6 +443,15 @@ async def _fetch_parsed(
     return None
 
 
+async def source_answers(session: ClientSession, lat: float, lon: float, source: WeatherSource) -> bool:
+    """Whether ``source`` gives a usable answer right now, asked once and for one day: the check of a form."""
+    try:
+        payload = await _get_json(session, build_weather_url(lat, lon, forecast_days=1, light=True, source=source))
+    except Exception:  # noqa: BLE001 - whatever went wrong, the owner has an address or a key to look at
+        return False
+    return payload is not None and parse_light(payload) is not None
+
+
 async def fetch_weather(
     session: ClientSession,
     lat: float,
@@ -407,12 +459,13 @@ async def fetch_weather(
     *,
     past_days: int = 0,
     forecast_days: int = 7,
+    source: WeatherSource = WeatherSource(),
 ) -> WeatherSeries | None:
     """GET the weather inputs: the light and the rest, two independent requests sent together, so a slow or
     retried one does not add its own wait to the other. None when either is missing: a forecast needs both,
     and the caller stands in with what it already holds."""
-    light_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, light=True)
-    rest_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days)
+    light_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, light=True, source=source)
+    rest_url = build_weather_url(lat, lon, past_days=past_days, forecast_days=forecast_days, source=source)
     heavy = past_days > _HISTORY_DAYS
     timeout_s = _HISTORY_TIMEOUT_S if heavy else _REQUEST_TIMEOUT_S
     attempts = _HISTORY_ATTEMPTS if heavy else _RETRY_ATTEMPTS

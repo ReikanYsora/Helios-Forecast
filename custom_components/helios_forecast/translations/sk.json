@@ -64,6 +64,7 @@
           "settings": "Upraviť nastavenia (poloha, striedač, senzor výroby, batéria, signál obmedzenia)",
           "lines": "Upraviť línie panelov",
           "limits": "Obmedzenia a podrobnosti batérie",
+          "weather": "Zdroj počasia",
           "benchmark": "Zapojiť sa do komunitného porovnania"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Vytvorte v Home Assistante pomocníka Rozvrh s lacnými alebo bezplatnými hodinami a vyberte ho tu."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: zdroj počasia",
+        "description": "Pre tých, ktorí majú vlastný plán Open-Meteo alebo vlastný server Open-Meteo. Nechajte obe polia prázdne a ako takmer všetci použijete bezplatnú verejnú službu. Adresa vyzerá takto: {example}; s plánom Open-Meteo stačí samotný kľúč.",
+        "data": {
+          "weather_url": "Adresa servera (nepovinné)",
+          "weather_api_key": "Kľúč API (nepovinné)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: komunitné porovnanie",
         "description": "Otvorené meranie skutočnej presnosti Helios Forecast na reálnych inštaláciách, priebežne zverejňované. Chcete sa zapojiť? Tadiaľto: {url}\n\nNetreba žiadať o kľúč ani zakladať účet: začiarknite políčko nižšie a to je všetko. Ak chcete skončiť, začiarknutie zrušte.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Raz za hodinu odosiela to, čo táto inštalácia predpovedá, aby sa to dalo porovnať s tým, čo skutočne vyrobila. Výsledky sú otvorene zverejňované na {url}. Putuje iba geometria panelov, predpovedaná krivka, nameraná výroba a index spoľahlivosti: žiadne názvy entít, žiadna spotreba, žiadny iný senzor a súradnice zaokrúhlené približne na kilometer. Vyžaduje verziu 2026.9.5 alebo novšiu, teda tú meranú. Vypnuté, kým to nezapnete."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Toto nie je webová adresa.",
+      "weather_no_answer": "Nevrátilo sa žiadne použiteľné počasie. Skontrolujte adresu a kľúč."
     }
   },
   "selector": {

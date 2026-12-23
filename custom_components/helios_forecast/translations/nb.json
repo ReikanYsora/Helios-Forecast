@@ -64,6 +64,7 @@
           "settings": "Rediger innstillinger (plassering, inverter, produksjonssensor, batteri, begrensningssignal)",
           "lines": "Rediger panelrekker",
           "limits": "Grenser og batteridetaljer",
+          "weather": "Værkilde",
           "benchmark": "Delta i fellesskapets test"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Lag en tidsplan-hjelper i Home Assistant med de billige eller gratis timene dine, og velg den her."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: værkilde",
+        "description": "For dem som har eget Open-Meteo-abonnement eller egen Open-Meteo-server. La begge feltene stå tomme for å bruke den gratis offentlige tjenesten, som nesten alle gjør. En adresse ser slik ut: {example}; med et Open-Meteo-abonnement holder det med nøkkelen.",
+        "data": {
+          "weather_url": "Serveradresse (valgfritt)",
+          "weather_api_key": "API-nøkkel (valgfritt)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: fellesskapets test",
         "description": "En åpen måling av hvor nøyaktig Helios Forecast faktisk er, på virkelige anlegg, publisert underveis. Vil du være med? Det skjer her: {url}\n\nDet finnes ingen nøkkel å be om og ingen konto å opprette: kryss av i boksen nedenfor, og det er alt. Fjern avkrysningen for å stoppe.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Sender én gang i timen hva dette anlegget forutsier, slik at det kan sammenlignes med hva det virkelig produserte. Resultatene publiseres åpent på {url}. Bare panelenes geometri, den forutsagte kurven, den målte produksjonen og pålitelighetsindeksen sendes: ingen entitetsnavn, intet forbruk, ingen annen sensor, og koordinatene dine avrundet til omtrent en kilometer. Krever 2026.9.5 eller nyere, versjonen som måles. Av inntil du slår det på."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Dette er ikke en nettadresse.",
+      "weather_no_answer": "Det kom ikke noe brukbart vær tilbake. Kontroller adressen og nøkkelen."
     }
   },
   "selector": {

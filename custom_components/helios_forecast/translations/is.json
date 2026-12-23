@@ -64,6 +64,7 @@
           "settings": "Breyta stillingum (staðsetning, áriðill, framleiðsluskynjari, rafhlaða, skerðingarmerki)",
           "lines": "Breyta spjaldalínum",
           "limits": "Takmarkanir og nánar um rafhlöðu",
+          "weather": "Veðurgjafi",
           "benchmark": "Taka þátt í samanburði samfélagsins"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Búðu til tímaáætlun í Home Assistant með ódýru eða fríu tímunum þínum og veldu hana hér."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: veðurgjafi",
+        "description": "Fyrir þá sem eru með eigin áskrift að Open-Meteo eða eigin Open-Meteo-þjón. Hafðu báða reitina tóma til að nota ókeypis opinberu þjónustuna eins og næstum allir. Vistfang lítur svona út: {example}; með áskrift að Open-Meteo nægir lykillinn.",
+        "data": {
+          "weather_url": "Vistfang þjóns (valfrjálst)",
+          "weather_api_key": "API-lykill (valfrjálst)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: samanburður samfélagsins",
         "description": "Opin mæling á því hversu nákvæmt Helios Forecast er í raun, á raunverulegum kerfum, birt jafnóðum. Viltu taka þátt? Hér er leiðin: {url}\n\nÞað þarf hvorki að biðja um lykil né stofna reikning: hakaðu í reitinn hér að neðan og það er allt. Til að hætta, taktu hakið af.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Sendir einu sinni á klukkustund það sem þetta kerfi spáir fyrir um, svo hægt sé að bera það saman við það sem það framleiddi í raun. Niðurstöður eru birtar opinberlega á {url}. Aðeins rúmfræði spjaldanna, spáða ferillinn, mæld framleiðsla og áreiðanleikavísitalan ferðast: engin heiti eininga, engin notkun, enginn annar skynjari, og hnitin þín rúnnuð að um það bil kílómetra. Krefst 2026.9.5 eða nýrri, útgáfunnar sem er mæld. Slökkt þar til þú kveikir á því."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Þetta er ekki veffang.",
+      "weather_no_answer": "Engin nothæf veðurgögn bárust. Athugaðu vistfangið og lykilinn."
     }
   },
   "selector": {

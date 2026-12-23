@@ -64,6 +64,7 @@
           "settings": "Redigera inställningar (plats, växelriktare, produktionssensor, batteri, begränsningssignal)",
           "lines": "Redigera panelrader",
           "limits": "Gränser och batteridetaljer",
+          "weather": "Väderkälla",
           "benchmark": "Delta i gemenskapens jämförelse"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Skapa en schemahjälpare i Home Assistant med dina billiga eller fria timmar och välj den här."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: väderkälla",
+        "description": "För dig med ett eget Open-Meteo-abonnemang eller en egen Open-Meteo-server. Lämna båda fälten tomma för att som nästan alla använda den kostnadsfria offentliga tjänsten. En adress ser ut så här: {example}; med ett Open-Meteo-abonnemang räcker nyckeln.",
+        "data": {
+          "weather_url": "Serveradress (valfritt)",
+          "weather_api_key": "API-nyckel (valfritt)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: gemenskapens jämförelse",
         "description": "En öppen mätning av hur noggrann Helios Forecast verkligen är, på riktiga anläggningar, publicerad efter hand. Vill du vara med? Det sker här: {url}\n\nDet finns ingen nyckel att be om och inget konto att skapa: kryssa i rutan nedan, det är allt. Ta bort krysset för att sluta.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Skickar en gång i timmen vad denna anläggning förutsäger, så att det kan jämföras med vad den verkligen producerade. Resultaten publiceras öppet på {url}. Endast panelernas geometri, den förutsagda kurvan, den uppmätta produktionen och tillförlitlighetsindexet skickas: inga entitetsnamn, ingen förbrukning, ingen annan sensor, och dina koordinater avrundade till ungefär en kilometer. Kräver 2026.9.5 eller senare, den version som mäts. Av tills du slår på det."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Det här är ingen webbadress.",
+      "weather_no_answer": "Inget användbart väder kom tillbaka. Kontrollera adressen och nyckeln."
     }
   },
   "selector": {

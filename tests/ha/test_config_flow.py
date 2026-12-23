@@ -7,6 +7,8 @@ create_entry plumbing are all exercised for real.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -96,7 +98,7 @@ async def test_options_init_shows_menu(recorder_mock, hass: HomeAssistant, enabl
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] == FlowResultType.MENU
-    assert set(result["menu_options"]) == {"settings", "lines", "limits", "benchmark"}
+    assert set(result["menu_options"]) == {"settings", "lines", "limits", "weather", "benchmark"}
 
 
 async def test_options_settings_step_keeps_lines_untouched(
@@ -329,3 +331,36 @@ async def test_options_limits_and_settings_each_keep_the_other_s_fields(
     assert CONF_INVERTER_MAX_KW not in entry.data and entry.data["battery_charge_schedule"] == "schedule.free"
     await save("limits", {})
     assert "export_limit_kw" not in entry.data and entry.data[CONF_ARRAYS] == [_LINE_A]
+
+
+async def test_options_weather_source_is_tried_before_it_is_kept(
+    recorder_mock, hass: HomeAssistant, enable_custom_integrations, monkeypatch
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ARRAYS: [_LINE_A], CONF_INVERTER_MAX_KW: 5.0})
+    entry.add_to_hass(hass)
+    answers = AsyncMock(return_value=False)
+    monkeypatch.setattr("custom_components.helios_forecast.config_flow.source_answers", answers)
+
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "weather"})
+
+    async def submit(values: dict) -> dict:
+        return await hass.config_entries.options.async_configure(flow["flow_id"], values)
+
+    assert (await submit({"weather_url": "not an address"}))["errors"] == {"weather_url": "invalid_url"}
+    answers.assert_not_awaited()
+    assert (await submit({"weather_url": "http://meteo.lan"}))["errors"] == {"base": "weather_no_answer"}
+    assert "weather_url" not in entry.data
+
+    answers.return_value = True
+    result = await submit({"weather_url": "http://meteo.lan", "weather_api_key": "secret"})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data["weather_url"] == "http://meteo.lan" and entry.data[CONF_INVERTER_MAX_KW] == 5.0
+
+    # Emptied, it goes back to the public service, which needs no trying.
+    answers.reset_mock()
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "weather"})
+    assert (await submit({}))["type"] == FlowResultType.CREATE_ENTRY
+    assert not {"weather_url", "weather_api_key"} & set(entry.data)
+    answers.assert_not_awaited()

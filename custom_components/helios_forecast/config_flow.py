@@ -19,6 +19,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import selector
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .config import (
     BENCHMARK_KEYS,
@@ -50,11 +51,14 @@ from .config import (
     CONF_TILT,
     CONF_TRACKER,
     CONF_TREND_ANCHOR_HOUR,
+    CONF_WEATHER_API_KEY,
+    CONF_WEATHER_URL,
     DEFAULT_BATTERY_EFFICIENCY,
     DEFAULT_BATTERY_MIN_SOC,
     DEFAULT_TREND_ANCHOR_HOUR,
     LIMIT_KEYS,
     TRACKER_NONE,
+    WEATHER_KEYS,
     lines_from_config,
     location_from_config,
     merge_entry_data,
@@ -62,6 +66,7 @@ from .config import (
     split_settings,
 )
 from .const import DOMAIN
+from .openmeteo import WeatherSource, source_answers, weather_source
 
 _DEFAULT_NAME = "Helios Forecast"
 _NAME = "name"
@@ -105,6 +110,8 @@ _TRACKER = selector.SelectSelector(
 )
 # Manual horizon obstacle elevation profile (comma-separated angles or list).
 _HORIZON = selector.TextSelector(selector.TextSelectorConfig(multiline=False))
+_TEXT = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL))
+_SECRET = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
 # Battery SoC projection fields. Capacity in kWh, the live SoC entity (a % battery sensor), and the optional
 # limits / efficiency as percentages. Charge / discharge power reuse the kW input.
 _KWH = selector.NumberSelector(selector.NumberSelectorConfig(min=0, step=0.1, mode=_BOX, unit_of_measurement="kWh"))
@@ -242,6 +249,7 @@ def _benchmark_fields(settings: dict[str, Any]) -> dict[Any, Any]:
 # Where the published figures live, quoted by the benchmark step. Not in the strings themselves: hassfest
 # rejects a URL inside a translation file and asks for a description placeholder instead.
 BENCHMARK_PAGE = "helios-ha.org/benchmark"
+WEATHER_EXAMPLE = "https://weather.example.org"
 
 
 class HeliosForecastConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]  # HA passes `domain` to __init_subclass__
@@ -318,15 +326,19 @@ class HeliosForecastOptionsFlow(OptionsFlow):
         return self.async_create_entry(title="", data={})
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "lines", "limits", "benchmark"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["settings", "lines", "limits", "weather", "benchmark"]
+        )
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Edit the entry-level settings, keeping the existing panel lines untouched."""
         current = self._current()
         if user_input is not None:
             # This form shows the installation settings only: a field left empty here is cleared, while the
-            # limits and the benchmark switch, decided on steps of their own, are carried over untouched.
-            kept = {k: v for k, v in split_settings(current).items() if k in (*BENCHMARK_KEYS, *LIMIT_KEYS)}
+            # limits, the weather source and the benchmark switch, each on a step of its own, are carried over.
+            kept = {
+                k: v for k, v in split_settings(current).items() if k in (*BENCHMARK_KEYS, *LIMIT_KEYS, *WEATHER_KEYS)
+            }
             data = merge_entry_data({**kept, **split_settings(user_input)}, lines_from_config(current))
             return self._save(data)
         schema = vol.Schema(_settings_fields(self.hass.config.latitude, self.hass.config.longitude, settings=current))
@@ -342,6 +354,37 @@ class HeliosForecastOptionsFlow(OptionsFlow):
             kept = {k: v for k, v in split_settings(current).items() if k not in LIMIT_KEYS}
             return self._save(merge_entry_data({**kept, **split_settings(user_input)}, lines_from_config(current)))
         return self.async_show_form(step_id="limits", data_schema=vol.Schema(_limit_fields(current)))
+
+    async def async_step_weather(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Another weather source than the public one: a plan of the owner's, or a server that speaks the same way."""
+        current = self._current()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            # Tried before it is saved. The weather in hand may be good for another hour, and a wrong key would only
+            # show then, in the log.
+            try:
+                source = weather_source(user_input.get(CONF_WEATHER_URL), user_input.get(CONF_WEATHER_API_KEY))
+            except ValueError:
+                errors[CONF_WEATHER_URL] = "invalid_url"
+            else:
+                home = location_from_config(current, self.hass.config.latitude, self.hass.config.longitude)
+                if source != WeatherSource() and not await source_answers(
+                    async_get_clientsession(self.hass), *home, source
+                ):
+                    errors["base"] = "weather_no_answer"
+            if not errors:
+                kept = {k: v for k, v in split_settings(current).items() if k not in WEATHER_KEYS}
+                return self._save(merge_entry_data({**kept, **split_settings(user_input)}, lines_from_config(current)))
+        shown = current if user_input is None else user_input
+        fields: dict[Any, Any] = {}
+        _optional(fields, CONF_WEATHER_URL, _TEXT, shown.get(CONF_WEATHER_URL))
+        _optional(fields, CONF_WEATHER_API_KEY, _SECRET, shown.get(CONF_WEATHER_API_KEY))
+        return self.async_show_form(
+            step_id="weather",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"example": WEATHER_EXAMPLE},
+        )
 
     async def async_step_benchmark(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Join the community benchmark, or leave it.

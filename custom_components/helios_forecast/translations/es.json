@@ -64,6 +64,7 @@
           "settings": "Editar ajustes (ubicación, inversor, sensor de producción, batería, señal de recorte)",
           "lines": "Editar las líneas de paneles",
           "limits": "Límites y detalles de la batería",
+          "weather": "Fuente del tiempo",
           "benchmark": "Participar en el banco de pruebas comunitario"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Crea en Home Assistant un ayudante de horario con tus horas baratas o gratuitas y elígelo aquí."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: fuente del tiempo",
+        "description": "Para quienes tienen su propio plan de Open-Meteo o su propio servidor Open-Meteo. Deja los dos campos vacíos para usar el servicio público gratuito, como casi todo el mundo. Una dirección tiene este aspecto: {example}; con un plan de Open-Meteo basta la clave.",
+        "data": {
+          "weather_url": "Dirección del servidor (opcional)",
+          "weather_api_key": "Clave de API (opcional)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: banco de pruebas comunitario",
         "description": "Una medición abierta de la precisión real de Helios Forecast, sobre instalaciones reales, publicada sobre la marcha. ¿Quiere participar? Es por aquí: {url}\n\nNo hay ninguna clave que pedir ni ninguna cuenta que crear: marque la casilla de abajo y ya está. Para detenerlo, desmárquela.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Envía lo que esta instalación prevé, una vez por hora, para compararlo con lo que realmente produjo. Los resultados se publican abiertamente en {url}. Solo viajan la geometría de sus paneles, la curva prevista, la producción medida y el índice de fiabilidad: ningún nombre de entidad, ningún consumo, ningún otro sensor, y sus coordenadas redondeadas a aproximadamente un kilómetro. Requiere la versión 2026.9.5 o posterior, que es la que se mide. Desactivado mientras no lo active."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Esto no es una dirección web.",
+      "weather_no_answer": "No ha llegado ningún dato meteorológico utilizable. Comprueba la dirección y la clave."
     }
   },
   "selector": {

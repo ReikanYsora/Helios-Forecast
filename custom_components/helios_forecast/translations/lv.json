@@ -64,6 +64,7 @@
           "settings": "Rediģēt iestatījumus (atrašanās vieta, invertors, ražošanas sensors, baterija, ierobežojuma signāls)",
           "lines": "Rediģēt paneļu līnijas",
           "limits": "Ierobežojumi un akumulatora dati",
+          "weather": "Laikapstākļu avots",
           "benchmark": "Piedalies kopienas salīdzinājumā"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Izveidojiet Home Assistant grafika palīgu ar savām lētajām vai bezmaksas stundām un izvēlieties to šeit."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: laikapstākļu avots",
+        "description": "Tiem, kam ir savs Open-Meteo plāns vai savs Open-Meteo serveris. Atstājiet abus laukus tukšus, lai, tāpat kā gandrīz visi, izmantotu bezmaksas publisko pakalpojumu. Adrese izskatās šādi: {example}; ar Open-Meteo plānu pietiek ar atslēgu.",
+        "data": {
+          "weather_url": "Servera adrese (neobligāti)",
+          "weather_api_key": "API atslēga (neobligāti)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: kopienas salīdzinājums",
         "description": "Atklāts mērījums tam, cik precīzs Helios Forecast patiešām ir, uz reālām iekārtām, publicēts pakāpeniski. Vai vēlaties piedalīties? Šeit: {url}\n\nNav jāprasā atslēga un nav jāveido konts: atzīmējiet zemāk esošo lodziņu, un tas ir viss. Lai pārtrauktu, noņemiet atzīmi.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Reizi stundā nosūta to, ko šī iekārta prognozē, lai to varētu salīdzināt ar patiesi saražoto. Rezultāti tiek publicēti atklāti vietnē {url}. Tiek nosūtīta tikai paneļu ģeometrija, prognozētā līkne, izmērītā ražošana un uzticamības indekss: nekādu entītiju nosaukumu, nekāda patēriņa, nekādu citu sensoru, un jūsu koordinātas noapaļotas līdz aptuveni kilometram. Nepieciešama versija 2026.9.5 vai jaunāka, tā ir mērītā versija. Izslēgts, kamēr to neieslēdzat."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Šī nav tīmekļa adrese.",
+      "weather_no_answer": "Izmantojami laikapstākļu dati netika saņemti. Pārbaudiet adresi un atslēgu."
     }
   },
   "selector": {

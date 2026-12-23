@@ -64,6 +64,7 @@
           "settings": "Rediger indstillinger (placering, inverter, produktionssensor, batteri, begrænsningssignal)",
           "lines": "Rediger panellinjer",
           "limits": "Grænser og batteridetaljer",
+          "weather": "Vejrkilde",
           "benchmark": "Deltag i fællesskabets benchmark"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Opret en tidsplan-hjælper i Home Assistant med dine billige eller gratis timer, og vælg den her."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: vejrkilde",
+        "description": "Til dem, der har deres eget Open-Meteo-abonnement eller deres egen Open-Meteo-server. Lad begge felter stå tomme for at bruge den gratis offentlige tjeneste som næsten alle andre. En adresse ser sådan ud: {example}; med et Open-Meteo-abonnement er nøglen nok.",
+        "data": {
+          "weather_url": "Serveradresse (valgfrit)",
+          "weather_api_key": "API-nøgle (valgfrit)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: fællesskabets benchmark",
         "description": "En åben måling af, hvor nøjagtig Helios Forecast faktisk er, på rigtige anlæg, offentliggjort løbende. Vil du være med? Det foregår her: {url}\n\nDer er ingen nøgle at bede om og ingen konto at oprette: sæt flueben nedenfor, og det er det hele. Fjern fluebenet for at stoppe.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Sender en gang i timen, hvad dette anlæg forudsiger, så det kan sammenlignes med, hvad det virkelig producerede. Resultaterne offentliggøres åbent på {url}. Kun panelernes geometri, den forudsagte kurve, den målte produktion og pålidelighedsindekset sendes: ingen entitetsnavne, intet forbrug, ingen anden sensor, og dine koordinater afrundet til omkring en kilometer. Kræver 2026.9.5 eller nyere, den version der måles. Slået fra, indtil du slår det til."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Dette er ikke en webadresse.",
+      "weather_no_answer": "Der kom ikke brugbart vejr tilbage. Kontrollér adressen og nøglen."
     }
   },
   "selector": {

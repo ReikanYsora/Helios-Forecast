@@ -18,7 +18,8 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 
 
-_SECRET_HINTS = ("key", "token", "secret", "password")
+# An address too: a private weather server may carry a token in it, and is nobody else's business.
+_SECRET_HINTS = ("key", "token", "secret", "password", "url")
 
 
 def _safe(name: str, value: Any) -> Any:

@@ -64,6 +64,7 @@
           "settings": "Uredi postavke (lokacija, pretvarač, senzor proizvodnje, baterija, signal ograničenja)",
           "lines": "Uredi linije panela",
           "limits": "Ograničenja i pojedinosti baterije",
+          "weather": "Izvor vremena",
           "benchmark": "Sudjeluj u usporedbi zajednice"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "U Home Assistantu izradite pomoćnika Raspored s jeftinim ili besplatnim satima i odaberite ga ovdje."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: izvor vremena",
+        "description": "Za one s vlastitim planom Open-Meteo ili vlastitim poslužiteljem Open-Meteo. Ostavite oba polja prazna i kao gotovo svi koristite besplatnu javnu uslugu. Adresa izgleda ovako: {example}; s planom Open-Meteo dovoljan je ključ.",
+        "data": {
+          "weather_url": "Adresa poslužitelja (neobavezno)",
+          "weather_api_key": "API ključ (neobavezno)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: usporedba zajednice",
         "description": "Otvoreno mjerenje stvarne točnosti Helios Forecasta, na pravim instalacijama, objavljivano usput. Želite sudjelovati? Ovuda: {url}\n\nNema ključa koji treba tražiti ni računa koji treba otvoriti: označite kvadratić ispod i to je sve. Za prestanak uklonite oznaku.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Jednom na sat šalje ono što ova instalacija predviđa, kako bi se moglo usporediti s onim što je stvarno proizvela. Rezultati se objavljuju otvoreno na {url}. Putuju samo geometrija panela, predviđena krivulja, izmjerena proizvodnja i indeks pouzdanosti: nikakvi nazivi entiteta, nikakva potrošnja, nikakav drugi senzor, a vaše koordinate zaokružene na otprilike kilometar. Zahtijeva verziju 2026.9.5 ili noviju, onu koja se mjeri. Isključeno dok ga ne uključite."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Ovo nije web-adresa.",
+      "weather_no_answer": "Nisu stigli upotrebljivi vremenski podaci. Provjerite adresu i ključ."
     }
   },
   "selector": {

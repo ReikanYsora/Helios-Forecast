@@ -64,6 +64,7 @@
           "settings": "Edytuj ustawienia (lokalizacja, falownik, czujnik produkcji, akumulator, sygnał ograniczenia)",
           "lines": "Edytuj linie paneli",
           "limits": "Ograniczenia i szczegóły baterii",
+          "weather": "Źródło pogody",
           "benchmark": "Dołącz do testu społecznościowego"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Utwórz w Home Assistant pomocnika „Harmonogram” z tanimi lub darmowymi godzinami i wybierz go tutaj."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: źródło pogody",
+        "description": "Dla osób z własnym planem Open-Meteo lub własnym serwerem Open-Meteo. Pozostaw oba pola puste, aby jak prawie wszyscy korzystać z bezpłatnej usługi publicznej. Adres wygląda tak: {example}; przy planie Open-Meteo wystarczy sam klucz.",
+        "data": {
+          "weather_url": "Adres serwera (opcjonalnie)",
+          "weather_api_key": "Klucz API (opcjonalnie)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: test społecznościowy",
         "description": "Otwarty pomiar rzeczywistej dokładności Helios Forecast, na prawdziwych instalacjach, publikowany na bieżąco. Chcesz wziąć udział? Tędy: {url}\n\nNie trzeba prosić o klucz ani zakładać konta: zaznacz poniższe pole i to wszystko. Aby przerwać, odznacz je.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Wysyła raz na godzinę to, co ta instalacja przewiduje, aby porównać to z tym, co naprawdę wyprodukowała. Wyniki są publikowane otwarcie na {url}. Przesyłane są tylko geometria paneli, przewidywana krzywa, zmierzona produkcja i wskaźnik wiarygodności: żadnych nazw encji, żadnego zużycia, żadnego innego czujnika, a współrzędne zaokrąglone do około kilometra. Wymaga wersji 2026.9.5 lub nowszej, czyli tej mierzonej. Wyłączone, dopóki tego nie włączysz."
         }
       }
+    },
+    "error": {
+      "invalid_url": "To nie jest adres internetowy.",
+      "weather_no_answer": "Nie otrzymano użytecznych danych pogodowych. Sprawdź adres i klucz."
     }
   },
   "selector": {

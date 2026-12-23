@@ -64,6 +64,7 @@
           "settings": "Editați setările (locație, invertor, senzor de producție, baterie, semnal de limitare)",
           "lines": "Editează liniile de panouri",
           "limits": "Limite și detalii despre baterie",
+          "weather": "Sursa meteo",
           "benchmark": "Participă la testul comunității"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Creați în Home Assistant un ajutor de tip program cu orele ieftine sau gratuite și alegeți-l aici."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: sursa meteo",
+        "description": "Pentru cei care au propriul abonament Open-Meteo sau propriul server Open-Meteo. Lasă ambele câmpuri goale pentru a folosi serviciul public gratuit, ca aproape toată lumea. O adresă arată astfel: {example}; cu un abonament Open-Meteo, este suficientă cheia.",
+        "data": {
+          "weather_url": "Adresa serverului (opțional)",
+          "weather_api_key": "Cheie API (opțional)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: testul comunității",
         "description": "O măsurătoare deschisă a preciziei reale a Helios Forecast, pe instalații adevărate, publicată pe măsură. Doriți să participați? Pe aici: {url}\n\nNu există nicio cheie de cerut și niciun cont de creat: bifați caseta de mai jos și asta este tot. Pentru a opri, debifați-o.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Trimite o dată pe oră ceea ce prezice această instalație, pentru a fi comparat cu ceea ce a produs cu adevărat. Rezultatele sunt publicate deschis pe {url}. Circulă doar geometria panourilor, curba prezisă, producția măsurată și indicele de fiabilitate: niciun nume de entitate, niciun consum, niciun alt senzor, iar coordonatele dumneavoastră rotunjite la aproximativ un kilometru. Necesită versiunea 2026.9.5 sau mai nouă, cea care este măsurată. Dezactivat până când îl activați."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Aceasta nu este o adresă web.",
+      "weather_no_answer": "Nu s-au primit date meteo utilizabile. Verifică adresa și cheia."
     }
   },
   "selector": {

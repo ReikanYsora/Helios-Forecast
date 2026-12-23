@@ -64,6 +64,7 @@
           "settings": "Edit settings (location, inverter, production sensor, battery, curtailment signal)",
           "lines": "Edit panel lines",
           "limits": "Limits and battery details",
+          "weather": "Weather source",
           "benchmark": "Join the community benchmark"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Create a schedule helper in Home Assistant with your cheap or free hours, and choose it here."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: weather source",
+        "description": "For people with an Open-Meteo plan of their own, or their own Open-Meteo server. Leave both fields empty to use the free public service, as almost everyone does. An address looks like {example}; with an Open-Meteo plan, the key alone is enough.",
+        "data": {
+          "weather_url": "Server address (optional)",
+          "weather_api_key": "API key (optional)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: community benchmark",
         "description": "An open measurement of how accurate Helios Forecast really is, on real installations, published as it goes. Would you like to take part? It happens here: {url}\n\nThere is no key to ask for and no account to create: tick the box below, and that is all. To stop, clear it.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Sends what this installation predicts, once an hour, so it can be compared with what it really produced. The results are published openly at {url}. Only your panel geometry, the predicted curve, the measured production and the reliability index travel: no entity names, no consumption, no other sensor, and your coordinates rounded to about a kilometre. Requires 2026.9.5 or newer, which is the version being measured. Off unless you turn it on."
         }
       }
+    },
+    "error": {
+      "invalid_url": "This is not a web address.",
+      "weather_no_answer": "No usable weather came back. Check the address and the key."
     }
   },
   "selector": {

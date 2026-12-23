@@ -1168,3 +1168,18 @@ async def test_the_trend_of_the_day_is_not_measured_from_a_forecast_without_its_
     assert (await coordinator._today_trend({}, now, _summary(14.8))).reference_kwh is None
     coordinator._limits_waiting = False
     assert (await coordinator._today_trend({}, now, _summary(8.0))).reference_kwh == 8.0
+
+
+async def test_the_weather_is_asked_where_the_owner_said_and_the_diagnostics_do_not_tell(hass, monkeypatch) -> None:
+    from custom_components.helios_forecast.diagnostics import async_get_config_entry_diagnostics
+
+    asked = AsyncMock(return_value=make_weather_series(dt_util.utcnow()))
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", asked)
+    entry = _entry(hass, {"weather_url": "https://relay.example/home-7", "weather_api_key": "k-123"})
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    await coordinator.async_refresh()
+    source = asked.await_args.kwargs["source"]
+    assert (source.url, source.api_key) == ("https://relay.example/home-7/v1/forecast", "k-123")
+
+    report = str(await async_get_config_entry_diagnostics(hass, entry))
+    assert "home-7" not in report and "k-123" not in report

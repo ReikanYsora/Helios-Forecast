@@ -64,6 +64,7 @@
           "settings": "Editar definições (localização, inversor, sensor de produção, bateria, sinal de limitação)",
           "lines": "Editar as linhas de painéis",
           "limits": "Limites e detalhes da bateria",
+          "weather": "Fonte da meteorologia",
           "benchmark": "Participar no teste comunitário"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Crie no Home Assistant um auxiliar de horário com as suas horas baratas ou gratuitas e escolha-o aqui."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: fonte da meteorologia",
+        "description": "Para quem tem o seu próprio plano Open-Meteo ou o seu próprio servidor Open-Meteo. Deixe os dois campos vazios para usar o serviço público gratuito, como quase toda a gente. Um endereço tem este aspeto: {example}; com um plano Open-Meteo, basta a chave.",
+        "data": {
+          "weather_url": "Endereço do servidor (opcional)",
+          "weather_api_key": "Chave de API (opcional)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: teste comunitário",
         "description": "Uma medição aberta da precisão real do Helios Forecast, em instalações reais, publicada à medida. Quer participar? É por aqui: {url}\n\nNão há chave a pedir nem conta a criar: marque a caixa abaixo e é tudo. Para parar, desmarque-a.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Envia o que esta instalação prevê, uma vez por hora, para o comparar com o que realmente produziu. Os resultados são publicados abertamente em {url}. Apenas a geometria dos seus painéis, a curva prevista, a produção medida e o índice de fiabilidade circulam: nenhum nome de entidade, nenhum consumo, nenhum outro sensor, e as suas coordenadas arredondadas a cerca de um quilómetro. Requer a 2026.9.5 ou posterior, a versão que é medida. Desligado enquanto não o ligar."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Isto não é um endereço web.",
+      "weather_no_answer": "Não chegou nenhuma meteorologia utilizável. Verifique o endereço e a chave."
     }
   },
   "selector": {

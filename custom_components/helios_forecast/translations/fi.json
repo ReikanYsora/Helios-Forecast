@@ -64,6 +64,7 @@
           "settings": "Muokkaa asetuksia (sijainti, invertteri, tuotantoanturi, akku, rajoitussignaali)",
           "lines": "Muokkaa paneelilinjoja",
           "limits": "Rajat ja akun tiedot",
+          "weather": "Säälähde",
           "benchmark": "Osallistu yhteisön vertailuun"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Luo Home Assistantiin aikatauluapuri, jossa ovat halvat tai ilmaiset tuntisi, ja valitse se tässä."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: säälähde",
+        "description": "Niille, joilla on oma Open-Meteo-tilaus tai oma Open-Meteo-palvelin. Jätä molemmat kentät tyhjiksi, niin käytät ilmaista julkista palvelua kuten lähes kaikki. Osoite näyttää tältä: {example}; Open-Meteo-tilauksella pelkkä avain riittää.",
+        "data": {
+          "weather_url": "Palvelimen osoite (valinnainen)",
+          "weather_api_key": "API-avain (valinnainen)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: yhteisön vertailu",
         "description": "Avoin mittaus siitä, kuinka tarkka Helios Forecast todella on, oikeilla järjestelmillä, julkaistuna sitä mukaa. Haluatko osallistua? Täältä pääset: {url}\n\nAvainta ei tarvitse pyytää eikä tiliä luoda: rastita alla oleva ruutu, siinä kaikki. Lopettaaksesi poista rasti.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Lähettää kerran tunnissa sen, mitä tämä laitos ennustaa, jotta sitä voidaan verrata siihen, mitä se todella tuotti. Tulokset julkaistaan avoimesti osoitteessa {url}. Mukana kulkevat vain paneelien geometria, ennustettu käyrä, mitattu tuotanto ja luotettavuusindeksi: ei entiteettien nimiä, ei kulutusta, ei muita antureita, ja koordinaattisi pyöristettynä noin kilometriin. Vaatii version 2026.9.5 tai uudemman, eli mitattavan version. Pois päältä, kunnes kytket sen päälle."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Tämä ei ole verkko-osoite.",
+      "weather_no_answer": "Käyttökelpoista säätä ei saatu. Tarkista osoite ja avain."
     }
   },
   "selector": {

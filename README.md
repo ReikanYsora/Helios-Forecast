@@ -65,7 +65,9 @@ Helios Forecast is in the **HACS default store**.
 > The production sensor must be a **cumulative energy sensor** (kWh, Wh or
 > MWh), your inverter's or meter's running total, not an instantaneous power
 > sensor in W. Home Assistant converts it to kWh for the learning; only an
-> energy sensor carries the long-term statistics.
+> energy sensor carries the long-term statistics. It must count your panels
+> only: a wind turbine has its place in the Energy dashboard, where your home's
+> consumption is worked out, but not in this sensor.
 
 <details>
 <summary>About the "custom integration" warning in your log</summary>
@@ -330,6 +332,22 @@ its own or a line mounted somewhere other than the entry's home location.
 **A hill, a building, a wood on the horizon.** The learning finds what hides your sun, but slowly, and never quite as
 sharply as an edge. If you know your horizon, give it as a profile: the height in degrees of what stands there, evenly
 spaced clockwise from north, 24 values (one every 15 degrees) or up to 720 from a terrain model.
+
+---
+
+## Your own weather source
+
+The weather comes from the free public service of [Open-Meteo](https://open-meteo.com/), which is for
+non-commercial use. If you have a plan of your own, or run your own Open-Meteo server, go to **Configure** >
+**Weather source**:
+
+- **An Open-Meteo plan:** the API key alone is enough.
+- **Your own server, or a relay:** its address, `https://weather.example.org` for instance. The key is added to each
+  request when you give one. It has to answer `/v1/forecast` as Open-Meteo does, with the
+  [same models](custom_components/helios_forecast/openmeteo.py).
+
+They are tried when you save, and both are masked in the diagnostics file. Requests are made as sparingly as with the
+public service: one set an hour at most, and the past only once.
 
 ---
 

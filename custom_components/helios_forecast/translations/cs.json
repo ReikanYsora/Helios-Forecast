@@ -64,6 +64,7 @@
           "settings": "Upravit nastavení (poloha, střídač, senzor výroby, baterie, signál omezení)",
           "lines": "Upravit linie panelů",
           "limits": "Omezení a podrobnosti baterie",
+          "weather": "Zdroj počasí",
           "benchmark": "Zapojit se do komunitního srovnání"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Vytvořte v Home Assistantu pomocníka Rozvrh s levnými nebo bezplatnými hodinami a vyberte ho zde."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: zdroj počasí",
+        "description": "Pro ty, kdo mají vlastní tarif Open-Meteo nebo vlastní server Open-Meteo. Nechte obě pole prázdná a jako téměř všichni použijete bezplatnou veřejnou službu. Adresa vypadá takto: {example}; s tarifem Open-Meteo stačí samotný klíč.",
+        "data": {
+          "weather_url": "Adresa serveru (nepovinné)",
+          "weather_api_key": "Klíč API (nepovinné)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: komunitní srovnání",
         "description": "Otevřené měření skutečné přesnosti Helios Forecast na reálných instalacích, průběžně zveřejňované. Chcete se zapojit? Tudy: {url}\n\nNení třeba žádat o klíč ani zakládat účet: zaškrtněte pole níže a to je vše. Chcete-li skončit, zaškrtnutí zrušte.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Jednou za hodinu odesílá to, co tato instalace předpovídá, aby to bylo možné porovnat s tím, co skutečně vyrobila. Výsledky jsou otevřeně zveřejňovány na {url}. Putuje pouze geometrie panelů, předpovězená křivka, naměřená výroba a index spolehlivosti: žádné názvy entit, žádná spotřeba, žádný jiný senzor a souřadnice zaokrouhlené zhruba na kilometr. Vyžaduje verzi 2026.9.5 nebo novější, tedy tu měřenou. Vypnuto, dokud to nezapnete."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Toto není webová adresa.",
+      "weather_no_answer": "Nevrátilo se žádné použitelné počasí. Zkontrolujte adresu a klíč."
     }
   },
   "selector": {

@@ -64,6 +64,7 @@
           "settings": "Muuda seadeid (asukoht, inverter, tootmisandur, aku, piirangu signaal)",
           "lines": "Muuda paneeliliine",
           "limits": "Piirangud ja aku andmed",
+          "weather": "Ilma allikas",
           "benchmark": "Osale kogukonna võrdlustestis"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Loo Home Assistantis ajakava abiline oma odavate või tasuta tundidega ja vali see siin."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: ilma allikas",
+        "description": "Neile, kellel on oma Open-Meteo pakett või oma Open-Meteo server. Jäta mõlemad väljad tühjaks, et nagu peaaegu kõik kasutada tasuta avalikku teenust. Aadress näeb välja selline: {example}; Open-Meteo paketi korral piisab võtmest.",
+        "data": {
+          "weather_url": "Serveri aadress (valikuline)",
+          "weather_api_key": "API võti (valikuline)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: kogukonna võrdlustest",
         "description": "Avatud mõõtmine sellest, kui täpne Helios Forecast tegelikult on, päris paigaldistel, jooksvalt avaldatud. Kas soovid osaleda? Siit läheb: {url}\n\nVõtit pole vaja küsida ega kontot luua: märkige allolev ruut ja ongi kõik. Lõpetamiseks eemaldage märge.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Saadab kord tunnis selle, mida see paigaldis ennustab, et seda saaks võrrelda tegelikult toodetuga. Tulemused avaldatakse avalikult aadressil {url}. Liiguvad ainult paneelide geomeetria, ennustatud kõver, mõõdetud toodang ja usaldusväärsuse indeks: ei ühtegi olemi nime, ei tarbimist, ei muud andurit, ja koordinaadid ümardatud umbes kilomeetrini. Nõuab versiooni 2026.9.5 või uuemat, see on mõõdetav versioon. Väljas, kuni te selle sisse lülitate."
         }
       }
+    },
+    "error": {
+      "invalid_url": "See ei ole veebiaadress.",
+      "weather_no_answer": "Kasutatavat ilma ei saadud. Kontrolli aadressi ja võtit."
     }
   },
   "selector": {

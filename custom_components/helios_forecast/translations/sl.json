@@ -64,6 +64,7 @@
           "settings": "Uredi nastavitve (lokacija, razsmernik, senzor proizvodnje, baterija, signal omejitve)",
           "lines": "Uredi vrste panelov",
           "limits": "Omejitve in podrobnosti baterije",
+          "weather": "Vir vremena",
           "benchmark": "Sodeluj v primerjavi skupnosti"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "V Home Assistantu ustvarite pomočnika Urnik s poceni ali brezplačnimi urami in ga izberite tukaj."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: vir vremena",
+        "description": "Za tiste, ki imajo svoj paket Open-Meteo ali svoj strežnik Open-Meteo. Pustite obe polji prazni in kot skoraj vsi uporabite brezplačno javno storitev. Naslov je videti tako: {example}; s paketom Open-Meteo zadošča ključ.",
+        "data": {
+          "weather_url": "Naslov strežnika (neobvezno)",
+          "weather_api_key": "Ključ API (neobvezno)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: primerjava skupnosti",
         "description": "Odprto merjenje dejanske natančnosti Helios Forecasta na resničnih napravah, objavljeno sproti. Želite sodelovati? Tukaj: {url}\n\nKljuča ni treba zahtevati in računa ni treba ustvariti: označite spodnje polje in to je vse. Za prekinitev oznako odstranite.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Enkrat na uro pošlje, kar ta naprava napoveduje, da se to lahko primerja s tem, kar je resnično proizvedla. Rezultati so odprto objavljeni na {url}. Potujejo le geometrija panelov, napovedana krivulja, izmerjena proizvodnja in indeks zanesljivosti: nobenih imen entitet, nobene porabe, nobenega drugega senzorja, in vaše koordinate zaokrožene na približno kilometer. Zahteva različico 2026.9.5 ali novejšo, torej tisto, ki se meri. Izklopljeno, dokler tega ne vklopite."
         }
       }
+    },
+    "error": {
+      "invalid_url": "To ni spletni naslov.",
+      "weather_no_answer": "Uporabnih vremenskih podatkov ni bilo. Preverite naslov in ključ."
     }
   },
   "selector": {

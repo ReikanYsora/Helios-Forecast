@@ -100,6 +100,10 @@ LIMIT_KEYS: Tuple[str, ...] = (
     CONF_BATTERY_CHARGE_SCHEDULE,
     CONF_BATTERY_DISCHARGE_SCHEDULE,
 )
+# Where the weather comes from, when it is not the public service. Named so that diagnostics.py masks both.
+CONF_WEATHER_URL = "weather_url"
+CONF_WEATHER_API_KEY = "weather_api_key"
+WEATHER_KEYS: Tuple[str, ...] = (CONF_WEATHER_URL, CONF_WEATHER_API_KEY)
 # Entry-level settings, shared by every line in the entry.
 SETTINGS_KEYS: Tuple[str, ...] = (
     CONF_LATITUDE,
@@ -116,6 +120,7 @@ SETTINGS_KEYS: Tuple[str, ...] = (
     CONF_CURTAILMENT_ENTITY,
     CONF_BENCHMARK_ENABLED,
     *LIMIT_KEYS,
+    *WEATHER_KEYS,
 )
 
 

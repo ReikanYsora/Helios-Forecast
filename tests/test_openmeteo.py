@@ -14,12 +14,16 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT))
 
 import custom_components.helios_forecast.openmeteo as om  # noqa: E402
 from custom_components.helios_forecast.openmeteo import (  # noqa: E402
+    WeatherRefusedError,
+    WeatherSource,
+    _fetch_parsed,
     build_weather_url,
     cloud_effective,
     fetch_weather,
@@ -27,6 +31,7 @@ from custom_components.helios_forecast.openmeteo import (  # noqa: E402
     parse_times,
     parse_weather,
     pick_models_for_location,
+    weather_source,
 )
 
 _BASE = "https://api.open-meteo.com/v1/forecast"
@@ -523,6 +528,51 @@ def test_retries_wait_a_random_while_and_longer_the_second_time() -> None:
     assert len(waits) == 40  # three attempts, two waits
     assert all(6.0 <= w <= 12.0 for w in waits[::2]) and all(16.0 <= w <= 24.0 for w in waits[1::2])
     assert len(set(waits)) > 30
+
+
+# --- another weather source ----------------------------------------------------------------------------
+
+
+def test_the_public_service_is_asked_as_before_unless_told_otherwise() -> None:
+    assert weather_source() == weather_source("", "  ") == WeatherSource()
+    assert "apikey" not in build_weather_url(48.0, 2.0) and build_weather_url(48.0, 2.0).startswith(_BASE + "?")
+
+
+def test_a_plan_or_a_server_of_ones_own() -> None:
+    plan = weather_source(None, "abc+/=1")
+    url = build_weather_url(48.0, 2.0, source=plan)
+    assert url.startswith("https://customer-api.open-meteo.com/v1/forecast?") and url.endswith("&apikey=abc%2B%2F%3D1")
+    assert "abc" not in repr(plan)
+    for typed in (
+        "http://meteo.lan:8080",
+        "http://meteo.lan:8080/",
+        "http://meteo.lan:8080/v1/forecast",
+        " http://meteo.lan:8080/v1/forecast/ ",
+    ):
+        assert weather_source(typed).url == "http://meteo.lan:8080/v1/forecast"
+    assert weather_source("https://relay.example/home-7").url == "https://relay.example/home-7/v1/forecast"
+
+
+@pytest.mark.parametrize(
+    "typed", ["meteo.lan", "ftp://meteo.lan", "https://", "https://x.org/?apikey=1", "file:///etc"]
+)
+def test_an_address_that_is_not_one_is_refused(typed: str) -> None:
+    with pytest.raises(ValueError):
+        weather_source(typed)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_refusal_is_said_and_not_asked_again(status: int) -> None:
+    asked = []
+
+    class _Refusing:
+        def get(self, url):
+            asked.append(url)
+            return _FakeResp(status, {})
+
+    with pytest.raises(WeatherRefusedError, match=str(status)) as caught:
+        asyncio.run(_fetch_parsed(_Refusing(), "http://x/?apikey=secret", parse_weather))
+    assert len(asked) == 1 and "secret" not in str(caught.value)
 
 
 if __name__ == "__main__":

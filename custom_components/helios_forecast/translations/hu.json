@@ -64,6 +64,7 @@
           "settings": "Beállítások szerkesztése (hely, inverter, termelésérzékelő, akkumulátor, korlátozási jel)",
           "lines": "Panelsorok szerkesztése",
           "limits": "Korlátok és akkumulátoradatok",
+          "weather": "Időjárás forrása",
           "benchmark": "Csatlakozás a közösségi méréshez"
         }
       },
@@ -129,6 +130,14 @@
           "battery_charge_schedule": "Hozz létre a Home Assistantban egy ütemterv segítőt az olcsó vagy ingyenes óráiddal, és válaszd ki itt."
         }
       },
+      "weather": {
+        "title": "Helios Forecast: időjárás forrása",
+        "description": "Azoknak, akiknek saját Open-Meteo-csomagjuk vagy saját Open-Meteo-szerverük van. Hagyd üresen mindkét mezőt, hogy szinte mindenkihez hasonlóan az ingyenes nyilvános szolgáltatást használd. Egy cím így néz ki: {example}; Open-Meteo-csomaggal elég a kulcs.",
+        "data": {
+          "weather_url": "Szerver címe (nem kötelező)",
+          "weather_api_key": "API-kulcs (nem kötelező)"
+        }
+      },
       "benchmark": {
         "title": "Helios Forecast: közösségi mérés",
         "description": "Nyílt mérés arról, mennyire pontos valójában a Helios Forecast, valódi rendszereken, folyamatosan közzétéve. Szeretne részt venni? Erre tessék: {url}\n\nNincs kérendő kulcs és nincs létrehozandó fiók: jelölje be az alábbi négyzetet, és ennyi. A leállításhoz vegye ki a jelölést.",
@@ -139,6 +148,10 @@
           "benchmark_enabled": "Óránként egyszer elküldi, amit ez a rendszer előrejelez, hogy összevethető legyen azzal, amit valóban termelt. Az eredmények nyilvánosan megjelennek a {url} címen. Csak a panelek geometriája, az előrejelzett görbe, a mért termelés és a megbízhatósági index utazik: semmilyen entitásnév, semmilyen fogyasztás, semmilyen más érzékelő, és a koordinátái körülbelül egy kilométerre kerekítve. A 2026.9.5 vagy újabb verziót igényli, azt mérik. Kikapcsolva, amíg be nem kapcsolja."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Ez nem webcím.",
+      "weather_no_answer": "Nem érkezett használható időjárási adat. Ellenőrizd a címet és a kulcsot."
     }
   },
   "selector": {
