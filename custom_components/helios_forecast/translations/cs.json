@@ -49,6 +49,7 @@
           "in_series_with_previous": "Zapojena do série s předchozí řadou"
         },
         "data_description": {
+          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Lze zadat i více hodnot v pravidelných rozestupech: 360 znamená jednu na stupeň.",
           "in_series_with_previous": "Obě řady tvoří jeden řetězec na jednom vstupu střídače: slaběji osvětlená pak brzdí druhou."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kumulativní senzor energie (kWh), např. celková výroba střídače nebo elektroměru. Senzor výkonu (W) nebude fungovat: nemá dlouhodobé statistiky součtu, takže učení a index spolehlivosti by zůstaly vypnuté.",
           "battery_soc_entity": "Vyplňte kapacitu a tento senzor pro zapnutí projekce stavu nabití. Spotřeba domácnosti se přebírá z panelu Energie, zde není potřeba žádný senzor.",
-          "curtailment_entity": "Zapnutý, dokud je střídač omezován z důvodu, který obloha nevysvětlí: plná baterie, nulový export, limit sítě. Označené hodiny se neučí jako nízká výroba. Bez něj se plná baterie stále rozpozná ze senzoru stavu nabití a limitu střídače.",
-          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Lze zadat i více hodnot v pravidelných rozestupech: 360 znamená jednu na stupeň."
+          "curtailment_entity": "Zapnutý, dokud je střídač omezován z důvodu, který obloha nevysvětlí: plná baterie, nulový export, limit sítě. Označené hodiny se neučí jako nízká výroba. Bez něj se plná baterie stále rozpozná ze senzoru stavu nabití a limitu střídače."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Zapojena do série s předchozí řadou"
         },
         "data_description": {
+          "horizon_profile": "Fyzický 360° profil stínění horizontu jako 24 úhlů elevace překážek v rozmezí 0 až 90 stupňů, vzorkovaných po směru hodinových ručiček v krocích po 15° azimutu od severu (0°): 1. hodnota je na 0° (Sever), 7. na 90° (Východ), 13. na 180° (Jih), 19. na 270° (Západ). Zadejte jako hodnoty oddělené čárkami (např. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Lze zadat i více hodnot v pravidelných rozestupech: 360 znamená jednu na stupeň.",
           "in_series_with_previous": "Obě řady tvoří jeden řetězec na jednom vstupu střídače: slaběji osvětlená pak brzdí druhou."
         }
       },

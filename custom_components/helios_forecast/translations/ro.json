@@ -49,6 +49,7 @@
           "in_series_with_previous": "Legată în serie cu linia precedentă"
         },
         "data_description": {
+          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sunt acceptate mai multe valori, la intervale egale: 360 înseamnă una pe grad.",
           "in_series_with_previous": "Cele două linii formează un singur șir pe o intrare a invertorului: cea mai slab luminată o frânează atunci pe cealaltă."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Un senzor de energie cumulată (kWh), de ex. producția totală a invertorului sau a contorului. Un senzor de putere (W) nu va funcționa: nu are statistici de sumă pe termen lung, așa că învățarea și indicele de fiabilitate ar rămâne inactive.",
           "battery_soc_entity": "Completați capacitatea și acest senzor pentru a activa proiecția stării de încărcare. Consumul casei este preluat din tabloul de bord Energie, aici nu este nevoie de niciun senzor.",
-          "curtailment_entity": "Activ cât timp invertorul este limitat dintr-un motiv pe care cerul nu îl explică: baterie plină, export zero, limită de rețea. Orele marcate nu sunt învățate ca producție scăzută. Fără el, o baterie plină este detectată oricum din senzorul de stare de încărcare și plafonul invertorului.",
-          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sunt acceptate mai multe valori, la intervale egale: 360 înseamnă una pe grad."
+          "curtailment_entity": "Activ cât timp invertorul este limitat dintr-un motiv pe care cerul nu îl explică: baterie plină, export zero, limită de rețea. Orele marcate nu sunt învățate ca producție scăzută. Fără el, o baterie plină este detectată oricum din senzorul de stare de încărcare și plafonul invertorului."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Legată în serie cu linia precedentă"
         },
         "data_description": {
+          "horizon_profile": "Profil fizic de umbrire a orizontului la 360° ca 24 unghiuri de elevație a obstacolului în grade (0 la 90), eșantionate în sensul acelor de ceasornic la intervale de azimut de 15° începând de la Nord (0°): prima valoare este la 0° (Nord), a 7-a la 90° (Est), a 13-a la 180° (Sud), a 19-a la 270° (Vest). Introduceți ca valori separate prin virgulă (de ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Sunt acceptate mai multe valori, la intervale egale: 360 înseamnă una pe grad.",
           "in_series_with_previous": "Cele două linii formează un singur șir pe o intrare a invertorului: cea mai slab luminată o frânează atunci pe cealaltă."
         }
       },

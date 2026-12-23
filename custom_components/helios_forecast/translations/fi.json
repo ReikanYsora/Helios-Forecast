@@ -49,6 +49,7 @@
           "in_series_with_previous": "Kytketty sarjaan edellisen rivin kanssa"
         },
         "data_description": {
+          "horizon_profile": "Fyysinen 360° horisontin varjostusprofiili 24 esteen korotuskulmana asteina (0 - 90), mitattuna myötäpäivään 15° atsimuuttivälein pohjoisesta (0°) alkaen: 1. arvo on 0° (Pohjoinen), 7. on 90° (Itä), 13. on 180° (Etelä), 19. on 270° (Länsi). Syötä pilkuilla erotettuina arvoina (esim. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Arvoja saa olla enemmän tasavälein: 360 tarkoittaa yhtä astetta kohti.",
           "in_series_with_previous": "Rivit muodostavat yhden ketjun yhdessä invertterin tulossa: heikommin valaistu rajoittaa silloin toista."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kumulatiivinen energia-anturi (kWh), esim. invertterin tai energiamittarin kokonaistuotanto. Tehoanturi (W) ei toimi: sillä ei ole pitkän aikavälin summatilastoja, joten oppiminen ja luotettavuusindeksi jäisivät pois päältä.",
           "battery_soc_entity": "Täytä kapasiteetti ja tämä anturi ottaaksesi varaustilan ennusteen käyttöön. Kodin kulutus haetaan Energia-koontinäytöstä, joten tähän ei tarvita anturia.",
-          "curtailment_entity": "Päällä, kun invertteriä rajoitetaan syystä, jota taivas ei selitä: täysi akku, nollasyöttö, verkkoraja. Merkittyjä tunteja ei opita matalana tuotantona. Ilman sitä täysi akku tunnistetaan silti varaustila-anturista ja invertterin rajasta.",
-          "horizon_profile": "Fyysinen 360° horisontin varjostusprofiili 24 esteen korotuskulmana asteina (0 - 90), mitattuna myötäpäivään 15° atsimuuttivälein pohjoisesta (0°) alkaen: 1. arvo on 0° (Pohjoinen), 7. on 90° (Itä), 13. on 180° (Etelä), 19. on 270° (Länsi). Syötä pilkuilla erotettuina arvoina (esim. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Arvoja saa olla enemmän tasavälein: 360 tarkoittaa yhtä astetta kohti."
+          "curtailment_entity": "Päällä, kun invertteriä rajoitetaan syystä, jota taivas ei selitä: täysi akku, nollasyöttö, verkkoraja. Merkittyjä tunteja ei opita matalana tuotantona. Ilman sitä täysi akku tunnistetaan silti varaustila-anturista ja invertterin rajasta."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Kytketty sarjaan edellisen rivin kanssa"
         },
         "data_description": {
+          "horizon_profile": "Fyysinen 360° horisontin varjostusprofiili 24 esteen korotuskulmana asteina (0 - 90), mitattuna myötäpäivään 15° atsimuuttivälein pohjoisesta (0°) alkaen: 1. arvo on 0° (Pohjoinen), 7. on 90° (Itä), 13. on 180° (Etelä), 19. on 270° (Länsi). Syötä pilkuilla erotettuina arvoina (esim. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Arvoja saa olla enemmän tasavälein: 360 tarkoittaa yhtä astetta kohti.",
           "in_series_with_previous": "Rivit muodostavat yhden ketjun yhdessä invertterin tulossa: heikommin valaistu rajoittaa silloin toista."
         }
       },

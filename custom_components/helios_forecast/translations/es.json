@@ -49,6 +49,7 @@
           "in_series_with_previous": "Conectada en serie con la línea anterior"
         },
         "data_description": {
+          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Se aceptan más valores, a intervalos regulares: 360 significa uno por grado.",
           "in_series_with_previous": "Las dos líneas forman una sola cadena en una entrada del inversor: la menos iluminada frena entonces a la otra."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Un sensor de energía acumulada (kWh), p. ej. la producción total de su inversor o contador. Un sensor de potencia (W) no funcionará: no tiene estadísticas de suma a largo plazo, así que el aprendizaje y el índice de fiabilidad quedarían inactivos.",
           "battery_soc_entity": "Rellena la capacidad y este sensor para activar la proyección del estado de carga. El consumo del hogar se toma de tu panel de Energía, aquí no hace falta ningún sensor.",
-          "curtailment_entity": "Activo mientras el inversor está limitado por una razón que el cielo no explica: batería llena, inyección cero, límite de red. Las horas que marca no se aprenden como producción baja. Sin él, una batería llena se detecta igualmente con el sensor de estado de carga y el tope del inversor.",
-          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Se aceptan más valores, a intervalos regulares: 360 significa uno por grado."
+          "curtailment_entity": "Activo mientras el inversor está limitado por una razón que el cielo no explica: batería llena, inyección cero, límite de red. Las horas que marca no se aprenden como producción baja. Sin él, una batería llena se detecta igualmente con el sensor de estado de carga y el tope del inversor."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Conectada en serie con la línea anterior"
         },
         "data_description": {
+          "horizon_profile": "Perfil físico de sombreado de horizonte de 360° como 24 ángulos de elevación de obstáculos en grados (0 a 90), muestreados en el sentido de las agujas del reloj a intervalos de acimut de 15° desde el Norte (0°): el 1er valor está a 0° (Norte), el 7º a 90° (Este), el 13º a 180° (Sur), el 19º a 270° (Oeste). Ingrese valores separados por comas (ej. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Se aceptan más valores, a intervalos regulares: 360 significa uno por grado.",
           "in_series_with_previous": "Las dos líneas forman una sola cadena en una entrada del inversor: la menos iluminada frena entonces a la otra."
         }
       },

@@ -49,6 +49,7 @@
           "in_series_with_previous": "In Reihe mit der vorherigen Linie geschaltet"
         },
         "data_description": {
+          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Mehr Werte sind möglich, gleichmäßig verteilt: 360 bedeutet einen pro Grad.",
           "in_series_with_previous": "Beide Linien bilden einen einzigen String an einem Wechselrichtereingang: Die schwächer beleuchtete bremst dann die andere."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Ein kumulativer Energiesensor (kWh), z. B. die Gesamtproduktion Ihres Wechselrichters oder Energiezählers. Ein Leistungssensor (W) funktioniert nicht: er hat keine Langzeit-Summenstatistik, das Lernen und der Zuverlässigkeitsindex blieben inaktiv.",
           "battery_soc_entity": "Kapazität und diesen Sensor ausfüllen, um die Ladezustandsprognose zu aktivieren. Der Hausverbrauch stammt aus deinem Energie-Dashboard, hier ist kein Sensor nötig.",
-          "curtailment_entity": "Ein, solange Ihr Wechselrichter aus einem Grund gedrosselt wird, den der Himmel nicht erklärt: volle Batterie, Nulleinspeisung, Netzlimit. Die markierten Stunden werden nicht als niedrige Produktion gelernt. Ohne dieses Signal wird eine volle Batterie weiterhin über den Ladezustandssensor und die Wechselrichtergrenze erkannt.",
-          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Mehr Werte sind möglich, gleichmäßig verteilt: 360 bedeutet einen pro Grad."
+          "curtailment_entity": "Ein, solange Ihr Wechselrichter aus einem Grund gedrosselt wird, den der Himmel nicht erklärt: volle Batterie, Nulleinspeisung, Netzlimit. Die markierten Stunden werden nicht als niedrige Produktion gelernt. Ohne dieses Signal wird eine volle Batterie weiterhin über den Ladezustandssensor und die Wechselrichtergrenze erkannt."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "In Reihe mit der vorherigen Linie geschaltet"
         },
         "data_description": {
+          "horizon_profile": "Physikalisches 360°-Horizont-Schattierungsprofil als 24 Hindernis-Höhenwinkel in Grad (0 bis 90), im Uhrzeigersinn in 15°-Azimut-Intervallen ab Nord (0°) abgetastet: 1. Wert bei 0° (Nord), 7. bei 90° (Ost), 13. bei 180° (Süd), 19. bei 270° (West). Als kommagetrennte Werte eingeben (z. B. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Mehr Werte sind möglich, gleichmäßig verteilt: 360 bedeutet einen pro Grad.",
           "in_series_with_previous": "Beide Linien bilden einen einzigen String an einem Wechselrichtereingang: Die schwächer beleuchtete bremst dann die andere."
         }
       },

@@ -49,6 +49,7 @@
           "in_series_with_previous": "Câblée en série avec la ligne précédente"
         },
         "data_description": {
+          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Davantage de valeurs sont acceptées, à intervalles réguliers : 360 signifie une par degré.",
           "in_series_with_previous": "Les deux lignes forment une seule chaîne sur une entrée de l'onduleur : la moins éclairée bride alors l'autre."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Un capteur d'énergie cumulative (kWh), p. ex. l'énergie totale produite de votre onduleur ou compteur. Un capteur de puissance (W) ne fonctionnera pas : il n'a pas de statistiques de somme à long terme, donc l'apprentissage et l'indice de fiabilité resteraient inactifs.",
           "battery_soc_entity": "Renseignez la capacité et ce capteur pour activer la projection d'état de charge. La consommation de la maison vient de votre tableau de bord Énergie, aucun capteur n'est requis ici.",
-          "curtailment_entity": "Actif tant que votre onduleur est bridé pour une raison que le ciel n'explique pas : batterie pleine, zéro injection, limite réseau. Les heures qu'il marque ne sont pas apprises comme une production faible. Sans lui, une batterie pleine est tout de même détectée depuis le capteur d'état de charge et le plafond onduleur.",
-          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Davantage de valeurs sont acceptées, à intervalles réguliers : 360 signifie une par degré."
+          "curtailment_entity": "Actif tant que votre onduleur est bridé pour une raison que le ciel n'explique pas : batterie pleine, zéro injection, limite réseau. Les heures qu'il marque ne sont pas apprises comme une production faible. Sans lui, une batterie pleine est tout de même détectée depuis le capteur d'état de charge et le plafond onduleur."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Câblée en série avec la ligne précédente"
         },
         "data_description": {
+          "horizon_profile": "Profil physique d'ombrage d'horizon à 360° sous forme de 24 angles d'élévation d'obstacles en degrés (0 à 90), échantillonnés dans le sens des aiguilles d'une montre à des intervalles d'azimut de 15° à partir du Nord (0°) : 1re valeur à 0° (Nord), 7e à 90° (Est), 13e à 180° (Sud), 19e à 270° (Ouest). Saisir sous forme de valeurs séparées par des virgules (ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Davantage de valeurs sont acceptées, à intervalles réguliers : 360 signifie une par degré.",
           "in_series_with_previous": "Les deux lignes forment une seule chaîne sur une entrée de l'onduleur : la moins éclairée bride alors l'autre."
         }
       },

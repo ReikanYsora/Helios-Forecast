@@ -49,6 +49,7 @@
           "in_series_with_previous": "Vezana zaporedno s prejšnjo vrsto"
         },
         "data_description": {
+          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Dovoljenih je več vrednosti v enakih razmikih: 360 pomeni eno na stopinjo.",
           "in_series_with_previous": "Vrsti tvorita en niz na enem vhodu razsmernika: slabše osvetljena takrat zavira drugo."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kumulativni senzor energije (kWh), npr. skupna proizvodnja razsmernika ali števca. Senzor moči (W) ne bo deloval: nima dolgoročne statistike vsote, zato bi učenje in indeks zanesljivosti ostala izklopljena.",
           "battery_soc_entity": "Izpolnite zmogljivost in ta senzor, da vklopite projekcijo stanja napolnjenosti. Poraba doma je vzeta z nadzorne plošče Energija, senzor tukaj ni potreben.",
-          "curtailment_entity": "Vklopljen, dokler je razsmernik omejen iz razloga, ki ga nebo ne pojasni: polna baterija, ničelni izvoz, omejitev omrežja. Označene ure se ne učijo kot nizka proizvodnja. Brez njega se polna baterija še vedno zazna iz senzorja stanja napolnjenosti in omejitve razsmernika.",
-          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Dovoljenih je več vrednosti v enakih razmikih: 360 pomeni eno na stopinjo."
+          "curtailment_entity": "Vklopljen, dokler je razsmernik omejen iz razloga, ki ga nebo ne pojasni: polna baterija, ničelni izvoz, omejitev omrežja. Označene ure se ne učijo kot nizka proizvodnja. Brez njega se polna baterija še vedno zazna iz senzorja stanja napolnjenosti in omejitve razsmernika."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Vezana zaporedno s prejšnjo vrsto"
         },
         "data_description": {
+          "horizon_profile": "Fizikalni profil senčenja obzorja 360° kot 24 kotov dviga ovir v stopinjah (0 do 90), vzorčenih v smeri urinega kazalca v intervalih azimuta po 15° od severa (0°): 1. vrednost je pri 0° (Sever), 7. pri 90° (Vzhod), 13. pri 180° (Jug), 19. pri 270° (Zahod). Vnesite kot z vejicami ločene vrednosti (npr. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Dovoljenih je več vrednosti v enakih razmikih: 360 pomeni eno na stopinjo.",
           "in_series_with_previous": "Vrsti tvorita en niz na enem vhodu razsmernika: slabše osvetljena takrat zavira drugo."
         }
       },

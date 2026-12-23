@@ -50,6 +50,14 @@ def test_there_is_a_translation_for_every_language_the_repository_claims() -> No
     assert (_COMPONENT / "translations" / "en.json").exists()
 
 
+def test_every_help_text_belongs_to_a_field_of_its_own_form() -> None:
+    """Home Assistant's own check refuses the integration otherwise, and the text shows nowhere."""
+    strings = json.loads(_STRINGS.read_text(encoding="utf-8"))
+    for flow in ("config", "options"):
+        for name, step in strings[flow]["step"].items():
+            assert set(step.get("data_description", {})) <= set(step.get("data", {})), f"{flow}.{name}"
+
+
 def test_every_locale_carries_exactly_the_keys_of_strings_json() -> None:
     base = _flat(json.loads(_STRINGS.read_text(encoding="utf-8")))
     assert base, "strings.json is empty"

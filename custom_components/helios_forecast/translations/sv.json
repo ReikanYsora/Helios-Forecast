@@ -49,6 +49,7 @@
           "in_series_with_previous": "Seriekopplad med föregående linje"
         },
         "data_description": {
+          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fler värden går bra, jämnt fördelade: 360 betyder ett per grad.",
           "in_series_with_previous": "De två linjerna bildar en enda sträng på en växelriktaringång: den minst belysta håller då tillbaka den andra."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "En kumulativ energisensor (kWh), t.ex. växelriktarens eller elmätarens totala produktion. En effektsensor (W) fungerar inte: den saknar långtidsstatistik för summan, så inlärningen och tillförlitlighetsindexet skulle förbli avstängda.",
           "battery_soc_entity": "Fyll i kapaciteten och den här sensorn för att slå på laddningsnivåprojektionen. Hemförbrukningen hämtas från din Energi-panel, så ingen sensor behövs här.",
-          "curtailment_entity": "På så länge växelriktaren hålls tillbaka av ett skäl som himlen inte förklarar: fullt batteri, nollexport, nätgräns. De markerade timmarna lärs inte in som låg produktion. Utan den upptäcks ett fullt batteri ändå via laddningsnivåsensorn och växelriktartaket.",
-          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fler värden går bra, jämnt fördelade: 360 betyder ett per grad."
+          "curtailment_entity": "På så länge växelriktaren hålls tillbaka av ett skäl som himlen inte förklarar: fullt batteri, nollexport, nätgräns. De markerade timmarna lärs inte in som låg produktion. Utan den upptäcks ett fullt batteri ändå via laddningsnivåsensorn och växelriktartaket."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Seriekopplad med föregående linje"
         },
         "data_description": {
+          "horizon_profile": "Fysisk 360° horisontskuggprofil som 24 hinderhöjdsvinklar i grader (0 till 90), samplade medsols i 15° azimutintervall från norr (0°): 1:a värdet vid 0° (Norr), 7:e vid 90° (Öster), 13:e vid 180° (Söder), 19:e vid 270° (Väster). Ange som kommateckenseparerade värden (t.ex. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fler värden går bra, jämnt fördelade: 360 betyder ett per grad.",
           "in_series_with_previous": "De två linjerna bildar en enda sträng på en växelriktaringång: den minst belysta håller då tillbaka den andra."
         }
       },

@@ -49,6 +49,7 @@
           "in_series_with_previous": "Ühendatud järjestikku eelmise reaga"
         },
         "data_description": {
+          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...). Väärtusi võib olla rohkem, võrdsete vahedega: 360 tähendab ühte kraadi kohta.",
           "in_series_with_previous": "Kaks rida moodustavad ühe ahela inverteri ühel sisendil: vähem valgustatud pidurdab siis teist."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kumulatiivne energiaandur (kWh), nt inverteri või energiaarvesti kogutoodang. Võimsusandur (W) ei tööta: sellel puudub pikaajaline summastatistika, nii et õppimine ja usaldusväärsuse indeks jääksid välja.",
           "battery_soc_entity": "Täitke mahtuvus ja see andur, et lülitada sisse laetuse prognoos. Kodu tarbimine võetakse energia töölaualt, siin pole andurit vaja.",
-          "curtailment_entity": "Sees, kuni inverterit piiratakse põhjusel, mida taevas ei seleta: täis aku, nullsisestus, võrgupiirang. Märgitud tunde ei õpita madala tootmisena. Ilma selleta tuvastatakse täis aku siiski laetuse anduri ja inverteri piiri järgi.",
-          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...). Väärtusi võib olla rohkem, võrdsete vahedega: 360 tähendab ühte kraadi kohta."
+          "curtailment_entity": "Sees, kuni inverterit piiratakse põhjusel, mida taevas ei seleta: täis aku, nullsisestus, võrgupiirang. Märgitud tunde ei õpita madala tootmisena. Ilma selleta tuvastatakse täis aku siiski laetuse anduri ja inverteri piiri järgi."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Ühendatud järjestikku eelmise reaga"
         },
         "data_description": {
+          "horizon_profile": "Füüsiline 360° horisondi varjutuse profiil 24 takistuse tõusunurgana kraadides (0 kuni 90), mõõdetud päripäeva 15° asimuudisammuga alates põhjasuunast (0°): 1. väärtus on 0° (Põhi), 7. on 90° (Ida), 13. on 180° (Lõuna), 19. on 270° (Lääs). Sisestage komadega eraldatud väärtustena (nt 0, 0, 0, 10, 15, 20, 15, 10, 0...). Väärtusi võib olla rohkem, võrdsete vahedega: 360 tähendab ühte kraadi kohta.",
           "in_series_with_previous": "Kaks rida moodustavad ühe ahela inverteri ühel sisendil: vähem valgustatud pidurdab siis teist."
         }
       },

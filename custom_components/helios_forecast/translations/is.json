@@ -49,6 +49,7 @@
           "in_series_with_previous": "Raðtengd við línuna á undan"
         },
         "data_description": {
+          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fleiri gildi eru leyfð, með jöfnu millibili: 360 þýðir eitt á hverja gráðu.",
           "in_series_with_previous": "Línurnar tvær mynda einn streng á einu inntaki áriðils: sú sem fær minna ljós heldur þá aftur af hinni."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Uppsafnaður orkuskynjari (kWh), t.d. heildarframleiðsla áriðils eða orkumælis. Aflskynjari (W) virkar ekki: hann hefur enga langtímasummutölfræði, svo lærdómurinn og áreiðanleikavísitalan yrðu áfram óvirk.",
           "battery_soc_entity": "Fylltu út getuna og þennan skynjara til að kveikja á spá um hleðslustöðu. Heimilisnotkunin er tekin af Orku-stjórnborðinu þínu, svo ekki þarf skynjara hér.",
-          "curtailment_entity": "Kveikt á meðan áriðillinn er skertur af ástæðu sem himinninn skýrir ekki: full rafhlaða, engin útflutningur, netmörk. Merktu tímarnir eru ekki lærðir sem lág framleiðsla. Án þess greinist full rafhlaða samt út frá hleðslustöðuskynjara og hámarki áriðilsins.",
-          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fleiri gildi eru leyfð, með jöfnu millibili: 360 þýðir eitt á hverja gráðu."
+          "curtailment_entity": "Kveikt á meðan áriðillinn er skertur af ástæðu sem himinninn skýrir ekki: full rafhlaða, engin útflutningur, netmörk. Merktu tímarnir eru ekki lærðir sem lág framleiðsla. Án þess greinist full rafhlaða samt út frá hleðslustöðuskynjara og hámarki áriðilsins."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Raðtengd við línuna á undan"
         },
         "data_description": {
+          "horizon_profile": "Eðlisfræðilegt 360° skuggasnið sjóndeildarhrings sem 24 fyrirstöðuhornaáhorf í gráðum (0 til 90), mæld réttsælis með 15° stefnuhornabili frá norðri (0°): 1. gildi er við 0° (Norður), 7. við 90° (Austur), 13. við 180° (Suður), 19. við 270° (Vestur). Sláðu inn sem kommu-aðskilin gildi (t.d. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Fleiri gildi eru leyfð, með jöfnu millibili: 360 þýðir eitt á hverja gráðu.",
           "in_series_with_previous": "Línurnar tvær mynda einn streng á einu inntaki áriðils: sú sem fær minna ljós heldur þá aftur af hinni."
         }
       },

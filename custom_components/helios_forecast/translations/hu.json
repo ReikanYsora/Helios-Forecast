@@ -49,6 +49,7 @@
           "in_series_with_previous": "Sorba kötve az előző sorral"
         },
         "data_description": {
+          "horizon_profile": "Fizikai 360°-os horizont árnyékolási profil 24 akadálymagassági szögként fokban (0-tól 90-ig), az óramutató járásával megegyező irányban 15°-os azimut intervallumokban mintavételezve északról (0°) indulva: az 1. érték 0°-nál van (Észak), a 7. 90°-nál (Kelet), a 13. 180°-nál (Dél), a 19. 270°-nál (Nyugat). Vesszővel elválasztott értékekként adja meg (pl. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Több érték is megadható egyenletes közökkel: a 360 fokonként egyet jelent.",
           "in_series_with_previous": "A két sor egyetlen stringet alkot az inverter egyik bemenetén: a gyengébben megvilágított ilyenkor visszafogja a másikat."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kumulatív energiaérzékelő (kWh), pl. az inverter vagy a fogyasztásmérő teljes termelése. Teljesítményérzékelő (W) nem működik: nincs hosszú távú összegstatisztikája, így a tanulás és a megbízhatósági index kikapcsolva maradna.",
           "battery_soc_entity": "Töltse ki a kapacitást és ezt az érzékelőt a töltöttségi szint előrejelzésének bekapcsolásához. A ház fogyasztása az Energia irányítópultról származik, itt nincs szükség érzékelőre.",
-          "curtailment_entity": "Bekapcsolva, amíg az invertert olyan okból fogják vissza, amelyet az ég nem magyaráz: tele akkumulátor, nulla betáplálás, hálózati korlát. A megjelölt órákat nem tanulja alacsony termelésként. Nélküle a tele akkumulátort továbbra is a töltöttségi érzékelő és az inverter korlátja alapján ismeri fel.",
-          "horizon_profile": "Fizikai 360°-os horizont árnyékolási profil 24 akadálymagassági szögként fokban (0-tól 90-ig), az óramutató járásával megegyező irányban 15°-os azimut intervallumokban mintavételezve északról (0°) indulva: az 1. érték 0°-nál van (Észak), a 7. 90°-nál (Kelet), a 13. 180°-nál (Dél), a 19. 270°-nál (Nyugat). Vesszővel elválasztott értékekként adja meg (pl. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Több érték is megadható egyenletes közökkel: a 360 fokonként egyet jelent."
+          "curtailment_entity": "Bekapcsolva, amíg az invertert olyan okból fogják vissza, amelyet az ég nem magyaráz: tele akkumulátor, nulla betáplálás, hálózati korlát. A megjelölt órákat nem tanulja alacsony termelésként. Nélküle a tele akkumulátort továbbra is a töltöttségi érzékelő és az inverter korlátja alapján ismeri fel."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Sorba kötve az előző sorral"
         },
         "data_description": {
+          "horizon_profile": "Fizikai 360°-os horizont árnyékolási profil 24 akadálymagassági szögként fokban (0-tól 90-ig), az óramutató járásával megegyező irányban 15°-os azimut intervallumokban mintavételezve északról (0°) indulva: az 1. érték 0°-nál van (Észak), a 7. 90°-nál (Kelet), a 13. 180°-nál (Dél), a 19. 270°-nál (Nyugat). Vesszővel elválasztott értékekként adja meg (pl. 0, 0, 0, 10, 15, 20, 15, 10, 0...). Több érték is megadható egyenletes közökkel: a 360 fokonként egyet jelent.",
           "in_series_with_previous": "A két sor egyetlen stringet alkot az inverter egyik bemenetén: a gyengébben megvilágított ilyenkor visszafogja a másikat."
         }
       },

@@ -49,6 +49,7 @@
           "in_series_with_previous": "Sujungta nuosekliai su ankstesne eilute"
         },
         "data_description": {
+          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...). Galima ir daugiau reikšmių vienodais tarpais: 360 reiškia vieną laipsniui.",
           "in_series_with_previous": "Abi eilutės sudaro vieną grandinę viename inverterio įėjime: silpniau apšviesta tada stabdo kitą."
         }
       }
@@ -86,8 +87,7 @@
         "data_description": {
           "production_entity": "Kaupiamasis energijos jutiklis (kWh), pvz., bendra inverterio ar skaitiklio gamyba. Galios jutiklis (W) neveiks: jis neturi ilgalaikės sumos statistikos, todėl mokymasis ir patikimumo indeksas liktų išjungti.",
           "battery_soc_entity": "Užpildykite talpą ir šį jutiklį, kad įjungtumėte įkrovos prognozę. Namų suvartojimas imamas iš Energijos skydelio, jutiklio čia nereikia.",
-          "curtailment_entity": "Įjungtas, kol inverteris ribojamas dėl priežasties, kurios dangus nepaaiškina: pilna baterija, nulinis eksportas, tinklo riba. Pažymėtos valandos nemokomos kaip maža gamyba. Be jo pilna baterija vis tiek aptinkama pagal įkrovos lygio jutiklį ir inverterio ribą.",
-          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...). Galima ir daugiau reikšmių vienodais tarpais: 360 reiškia vieną laipsniui."
+          "curtailment_entity": "Įjungtas, kol inverteris ribojamas dėl priežasties, kurios dangus nepaaiškina: pilna baterija, nulinis eksportas, tinklo riba. Pažymėtos valandos nemokomos kaip maža gamyba. Be jo pilna baterija vis tiek aptinkama pagal įkrovos lygio jutiklį ir inverterio ribą."
         }
       },
       "lines": {
@@ -107,6 +107,7 @@
           "in_series_with_previous": "Sujungta nuosekliai su ankstesne eilute"
         },
         "data_description": {
+          "horizon_profile": "Fizinis 360° horizonto šešėliavimo profilis kaip 24 kliūčių pakilimo kampai laipsniais (nuo 0 iki 90), išmatuoti pagal laikrodžio rodyklę 15° azimuto intervalais nuo šiaurės (0°): 1-oji reikšmė yra ties 0° (Šiaurė), 7-oji – ties 90° (Rytai), 13-oji – ties 180° (Pietūs), 19-oji – ties 270° (Vakarai). Įveskite kableliais atskirtas reikšmes (pvz., 0, 0, 0, 10, 15, 20, 15, 10, 0...). Galima ir daugiau reikšmių vienodais tarpais: 360 reiškia vieną laipsniui.",
           "in_series_with_previous": "Abi eilutės sudaro vieną grandinę viename inverterio įėjime: silpniau apšviesta tada stabdo kitą."
         }
       },
