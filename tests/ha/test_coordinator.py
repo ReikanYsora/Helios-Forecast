@@ -155,7 +155,7 @@ async def test_the_local_horizon_is_covered_by_real_weather_west_of_greenwich(ha
     entry = _entry(hass)
     coordinator = HeliosForecastCoordinator(hass, entry)
 
-    async def _fetch(session, lat, lon, *, past_days=0, forecast_days=7):
+    async def _fetch(session, lat, lon, *, past_days=0, forecast_days=7, source=None):
         return make_weather_series(dt_util.utcnow(), past_days=past_days, forecast_days=forecast_days)
 
     monkeypatch.setattr(coordinator_mod, "fetch_weather", _fetch)
@@ -234,7 +234,7 @@ def _service(monkeypatch) -> list:
     """A weather service that answers what it is asked, and the list of what it was asked."""
     asked: list = []
 
-    async def _fetch(_session, _lat, _lon, *, past_days=0, forecast_days=7):
+    async def _fetch(_session, _lat, _lon, *, past_days=0, forecast_days=7, source=None):
         asked.append(past_days)
         return make_weather_series(dt_util.utcnow(), past_days=past_days, forecast_days=forecast_days)
 
@@ -324,7 +324,7 @@ async def test_a_hole_in_the_weather_is_filled_by_the_full_window(hass, monkeypa
     coordinator = HeliosForecastCoordinator(hass, _entry(hass))
     asked: list = []
 
-    async def _short(_session, _lat, _lon, *, past_days=0, forecast_days=7):
+    async def _short(_session, _lat, _lon, *, past_days=0, forecast_days=7, source=None):
         asked.append(past_days)
         # The partial answer starts a day after the last hour held.
         now = dt_util.utcnow() + timedelta(days=0 if past_days == 60 else 30)
@@ -343,7 +343,7 @@ def _labelled_service(monkeypatch, label) -> list:
     """The same service, its temperature telling when or where an hour was fetched for."""
     asked: list = []
 
-    async def _fetch(_session, lat, _lon, *, past_days=0, forecast_days=7):
+    async def _fetch(_session, lat, _lon, *, past_days=0, forecast_days=7, source=None):
         asked.append(past_days)
         series = make_weather_series(dt_util.utcnow(), past_days=past_days, forecast_days=forecast_days)
         return replace(series, temp=[label(lat)] * len(series.times))
