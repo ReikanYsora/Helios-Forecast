@@ -22,6 +22,7 @@ import asyncio
 import logging
 import math
 import random
+import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Callable, List, Optional, TypeVar
@@ -443,17 +444,24 @@ async def _fetch_parsed(
     return None
 
 
-def _without_secrets(err: BaseException, source: WeatherSource) -> BaseException:
-    """``err``, or the same words without the owner's address and key when it quotes them.
+# A web address, or what is left of one in a message: anything that still carries our query.
+_ADDRESS = re.compile(r"https?://\S+|\S*[?&](?:latitude|longitude|apikey)=\S*", re.IGNORECASE)
 
-    A transport error can carry the whole address it was sent to, key included; it ends up in the log, and people
-    paste their logs in public issues. The public service has nothing to hide, and keeps its errors as they are.
+
+def _without_address(err: BaseException, source: WeatherSource) -> BaseException:
+    """``err``, or the same words without the address when it quotes one.
+
+    A transport error can carry the whole address it was sent to: where the home is, and the owner's key. It ends up in
+    the log, and people paste their logs in public issues. The address goes as a whole, for every source: looked for
+    piece by piece, a key slips through as soon as the transport writes it another way. A server of the owner's own is
+    not named either.
     """
-    if source == WeatherSource() or isinstance(err, WeatherRefusedError) or not isinstance(err, Exception):
+    words = _ADDRESS.sub("***", str(err))
+    host = urlsplit(source.url).hostname
+    if host and source.url not in (_BASE_URL, _CUSTOMER_URL):
+        words = re.sub(re.escape(host), "***", words, flags=re.IGNORECASE)
+    if words == str(err) or not isinstance(err, Exception):
         return err
-    words = str(err)
-    for secret in (source.api_key, quote(source.api_key, safe=""), source.url, source.url.removesuffix(_FORECAST_PATH)):
-        words = words.replace(secret, "***") if secret else words
     return ConnectionError(f"{type(err).__name__}: {words}")
 
 
@@ -495,7 +503,7 @@ async def fetch_weather(
     # the retry it was before.
     for answer in (series, light):
         if isinstance(answer, BaseException):
-            raise _without_secrets(answer, source) from None
+            raise _without_address(answer, source) from None
     if series is None or light is None or isinstance(series, BaseException) or isinstance(light, BaseException):
         return None
     return with_light(series, light)

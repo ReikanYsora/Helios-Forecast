@@ -24,6 +24,7 @@ from custom_components.helios_forecast.openmeteo import (  # noqa: E402
     WeatherRefusedError,
     WeatherSource,
     _fetch_parsed,
+    _without_address,
     build_weather_url,
     cloud_effective,
     fetch_weather,
@@ -575,21 +576,39 @@ def test_a_refusal_is_said_and_not_asked_again(status: int) -> None:
     assert len(asked) == 1 and "secret" not in str(caught.value)
 
 
-def test_an_error_that_quotes_the_request_does_not_give_the_key_away() -> None:
-    source = weather_source("https://relay.example/home-7", "k/1")
+def _said_by(source: WeatherSource, write) -> str:
+    """What is left of an error that quotes the request, the address written the way ``write`` writes it."""
 
     class _Failing:
         def get(self, url):
-            raise OSError(f"too many redirects: {url}")
+            raise OSError(f"429, message='Too many redirects', url='{write(url)}'")
 
-    with pytest.raises(ConnectionError) as caught:
-        asyncio.run(fetch_weather(_Failing(), 48.0, 2.0, source=source))
-    said = str(caught.value)
-    assert "too many redirects" in said and caught.value.__suppress_context__
-    assert not any(secret in said for secret in ("home-7", "k/1", "k%2F1"))
-    # The public service has nothing to hide.
-    with pytest.raises(OSError, match="api.open-meteo.com"):
-        asyncio.run(fetch_weather(_Failing(), 48.0, 2.0))
+    with pytest.raises(OSError) as caught:
+        asyncio.run(fetch_weather(_Failing(), 48.1234, 2.5678, source=source))
+    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+    return str(caught.value)
+
+
+@pytest.mark.parametrize("key", ["k-123", "ab/cd+ef=="])
+@pytest.mark.parametrize("address", ["", "https://relay.example/home-7"])
+def test_an_error_that_quotes_the_request_gives_neither_the_key_nor_the_home(address: str, key: str) -> None:
+    # As we wrote it, and as aiohttp rewrites it: the slash left alone, the rest encoded.
+    for write in (str, lambda url: url.replace("%2F", "/"), lambda url: url.split("example")[-1]):
+        said = _said_by(weather_source(address, key), write)
+        assert "429" in said and "Too many redirects" in said
+        assert not any(secret in said for secret in (key, "ab/cd", "home-7", "relay", "48.12", "2.56", "apikey"))
+
+
+def test_the_public_service_does_not_tell_where_the_home_is_either() -> None:
+    said = _said_by(WeatherSource(), str)
+    assert "429" in said and "48.12" not in said and "2.56" not in said
+
+
+def test_an_error_without_an_address_is_left_as_it_is() -> None:
+    err = OSError("Cannot connect to host api.open-meteo.com:443")
+    assert _without_address(err, WeatherSource()) is err
+    relay = weather_source("https://relay.example")
+    assert "relay" not in str(_without_address(OSError("Cannot connect to host relay.example:443"), relay))
 
 
 if __name__ == "__main__":
