@@ -1,5 +1,5 @@
 // Minimal Home Assistant websocket client on Node's built-in WebSocket: auth, then one command.
-const HOST = process.env.HA_HOST ?? "192.168.0.2:8123", TOKEN = process.env.HA_TOKEN;
+const HOST = process.env.HA_HOST ?? "homeassistant.local:8123", TOKEN = process.env.HA_TOKEN;
 export function haCall(message) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://${HOST}/api/websocket`);

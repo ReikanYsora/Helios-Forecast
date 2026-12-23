@@ -2,7 +2,7 @@
 // WebSocket: the production meter's hourly energy and the seven weather fields the integration
 // archives. Writes data/production.json and data/weather.json next to this file.
 //
-//   HA_HOST=192.168.0.2:8123 HA_TOKEN=... PRODUCTION=sensor.your_meter_energy node tools/replay/fetch.mjs
+//   HA_HOST=homeassistant.local:8123 HA_TOKEN=... PRODUCTION=sensor.your_meter_energy node tools/replay/fetch.mjs
 import { haCall } from "./ha-ws.mjs";
 import fs from "node:fs";
 import path from "node:path";

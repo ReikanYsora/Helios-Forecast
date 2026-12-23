@@ -42,9 +42,9 @@ from custom_components.helios_forecast.solar.residual import (  # noqa: E402
 HERE = os.path.dirname(__file__)
 TZ = ZoneInfo("Europe/Paris")
 
-# Jerome's installation, as declared in the integration (core.config_entries, 2026-09-06).
-LAT, LON = 44.10974, 1.40441
-LAYOUT = PvLayout(orientations=[PanelOrientation(tilt_deg=13.0, azimuth_deg=188.0, tracker=None)],
+# The installation being replayed: edit these for your own roof.
+LAT, LON = 48.85837, 2.29448
+LAYOUT = PvLayout(orientations=[PanelOrientation(tilt_deg=30.0, azimuth_deg=180.0, tracker=None)],
                   shares=[1.0], coords=[None], total_kwp=3.0, caps=[])
 CAP_W = 3200.0
 
