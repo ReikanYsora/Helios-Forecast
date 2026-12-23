@@ -90,7 +90,7 @@ figures day by day, that is where this started.
 ### Fixed: the battery projection
 
 - The grid is counted again. Home Assistant changed how the Energy dashboard stores it, and the projection had been
-  leaving it out (#75, by @Al3xand3r1987). It is likely why some sunny days were predicted far from full (#72).
+  leaving it out (#75, fixed in #86 by @Al3xand3r1987). It is likely why some sunny days were predicted far from full (#72).
 - The time of the highest charge no longer jumps between two days that both end up full (#100).
 
 ### Fixed: the rest
@@ -100,7 +100,7 @@ figures day by day, that is where this started.
 - A production meter that goes silent and then catches up no longer teaches a dark sky (#71), nor raises "production at
   night" (#79).
 - The public benchmark page answers again, and no longer loses emissions (#97).
-- Wh and MWh sensors are documented as supported, which they are (#104, by @StephanSch).
+- Wh and MWh sensors are documented as supported, which they are (#104, documented in #107 by @StephanSch).
 
 ---
 
