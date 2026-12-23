@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Sati prisilnog pražnjenja (raspored, neobavezno)"
         },
         "data_description": {
-          "export_limit_kw": "Prognoza se tada ograničava na ono što kuća, baterija i mreža mogu primiti, a gubitak se prikazuje zasebno. Koristi mrežna brojila s vaše nadzorne ploče Energija. Ostavite prazno ako ništa ne ograničava predaju.",
+          "export_limit_kw": "Prognoza se tada ograničava na ono što kuća, baterija i mreža mogu primiti, a gubitak se prikazuje zasebno. Koristi mrežna brojila s vaše nadzorne ploče Energija. Ostavite prazno ako ništa ne ograničava predaju. Ako imate bateriju, u postavkama navedite i njezin kapacitet i napunjenost: ograničenje ih čeka.",
           "battery_charge_schedule": "U Home Assistantu izradite pomoćnika Raspored s jeftinim ili besplatnim satima i odaberite ga ovdje."
         }
       },

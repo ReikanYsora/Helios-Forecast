@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Sundtühjendamise tunnid (ajakava, valikuline)"
         },
         "data_description": {
-          "export_limit_kw": "Prognoos piiratakse siis sellega, mida maja, aku ja võrk suudavad vastu võtta, ning kadu näidatakse eraldi. See kasutab sinu energia töölaua võrgumõõdikuid. Jäta tühjaks, kui müüki miski ei piira.",
+          "export_limit_kw": "Prognoos piiratakse siis sellega, mida maja, aku ja võrk suudavad vastu võtta, ning kadu näidatakse eraldi. See kasutab sinu energia töölaua võrgumõõdikuid. Jäta tühjaks, kui müüki miski ei piira. Kui sul on aku, sisesta seadetes ka selle mahtuvus ja laetuse tase: piirang ootab neid.",
           "battery_charge_schedule": "Loo Home Assistantis ajakava abiline oma odavate või tasuta tundidega ja vali see siin."
         }
       },

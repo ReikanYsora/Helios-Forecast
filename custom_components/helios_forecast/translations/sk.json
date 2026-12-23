@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Hodiny vynúteného vybíjania (rozvrh, voliteľné)"
         },
         "data_description": {
-          "export_limit_kw": "Predpoveď sa potom obmedzí na to, čo dokáže prijať dom, batéria a sieť, a strata sa zobrazí osobitne. Používa sieťové elektromery z vášho panela Energia. Nechajte prázdne, ak dodávku nič neobmedzuje.",
+          "export_limit_kw": "Predpoveď sa potom obmedzí na to, čo dokáže prijať dom, batéria a sieť, a strata sa zobrazí osobitne. Používa sieťové elektromery z vášho panela Energia. Nechajte prázdne, ak dodávku nič neobmedzuje. Ak máte batériu, zadajte v nastaveniach aj jej kapacitu a stav nabitia: limit na ne čaká.",
           "battery_charge_schedule": "Vytvorte v Home Assistante pomocníka Rozvrh s lacnými alebo bezplatnými hodinami a vyberte ho tu."
         }
       },

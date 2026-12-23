@@ -1119,3 +1119,27 @@ async def test_a_battery_that_has_not_answered_yet_limits_nothing_and_marks_noth
     await coordinator.async_refresh()
     assert coordinator.data.summary.days[1].lost_kwh > 0.0
     assert len(coordinator._day_ahead) == 1 and coordinator._issued
+
+
+async def test_limits_wait_for_a_battery_only_the_energy_dashboard_knows(hass, monkeypatch, freezer, caplog) -> None:
+    """Found in review: the forecast sent the sun nowhere but to the house while that battery was filling."""
+    from custom_components.helios_forecast.consumption import ConsumptionSources
+
+    freezer.move_to("2026-06-20 16:00:00+00:00")
+    data = {"arrays": [{"tilt": 30, "azimuth": 180, "kwp": 6.0}], "export_limit_kw": 0}
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass, data))
+    _with_house(monkeypatch, coordinator, 400.0)
+    known = ConsumptionSources(signed={"sensor.out": 1}, battery=["sensor.out"])
+    monkeypatch.setattr(coordinator, "_energy_sources", AsyncMock(return_value=known))
+    await coordinator.async_refresh()
+    assert coordinator.data.summary.days[1].lost_kwh == 0.0
+    assert "limits of the installation are not applied" in caplog.text
+
+
+async def test_the_trend_of_the_day_is_not_measured_from_a_forecast_without_its_limits(hass) -> None:
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass))
+    now = dt_util.now().replace(hour=7)
+    coordinator._limits_waiting = True
+    assert (await coordinator._today_trend({}, now, _summary(14.8))).reference_kwh is None
+    coordinator._limits_waiting = False
+    assert (await coordinator._today_trend({}, now, _summary(8.0))).reference_kwh == 8.0

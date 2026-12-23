@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Kényszerített kisütés órái (ütemterv, opcionális)"
         },
         "data_description": {
-          "export_limit_kw": "Az előrejelzés ekkor arra korlátozódik, amit a ház, az akkumulátor és a hálózat fel tud venni, a veszteség pedig külön látszik. Az Energia irányítópult hálózati mérőit használja. Hagyd üresen, ha semmi sem korlátozza a betáplálást.",
+          "export_limit_kw": "Az előrejelzés ekkor arra korlátozódik, amit a ház, az akkumulátor és a hálózat fel tud venni, a veszteség pedig külön látszik. Az Energia irányítópult hálózati mérőit használja. Hagyd üresen, ha semmi sem korlátozza a betáplálást. Ha van akkumulátorod, add meg a beállításokban a kapacitását és a töltöttségét is: a korlát ezekre vár.",
           "battery_charge_schedule": "Hozz létre a Home Assistantban egy ütemterv segítőt az olcsó vagy ingyenes óráiddal, és válaszd ki itt."
         }
       },

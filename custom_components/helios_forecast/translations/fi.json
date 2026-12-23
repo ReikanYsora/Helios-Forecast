@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Pakotetun purkamisen tunnit (aikataulu, valinnainen)"
         },
         "data_description": {
-          "export_limit_kw": "Ennuste rajataan siihen, minkä talo, akku ja verkko voivat ottaa vastaan, ja menetys näytetään erikseen. Se käyttää Energia-näkymän verkkomittareita. Jätä tyhjäksi, jos mikään ei rajoita syöttöäsi.",
+          "export_limit_kw": "Ennuste rajataan siihen, minkä talo, akku ja verkko voivat ottaa vastaan, ja menetys näytetään erikseen. Se käyttää Energia-näkymän verkkomittareita. Jätä tyhjäksi, jos mikään ei rajoita syöttöäsi. Jos sinulla on akku, anna asetuksissa myös sen kapasiteetti ja varaustaso: raja odottaa niitä.",
           "battery_charge_schedule": "Luo Home Assistantiin aikatauluapuri, jossa ovat halvat tai ilmaiset tuntisi, ja valitse se tässä."
         }
       },

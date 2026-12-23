@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Forced discharging hours (schedule, optional)"
         },
         "data_description": {
-          "export_limit_kw": "The forecast is then held to what your home, your battery and the grid can take, and what is lost is shown apart. It relies on the grid meters of your Energy dashboard. Leave empty if nothing limits your export.",
+          "export_limit_kw": "The forecast is then held to what your home, your battery and the grid can take, and what is lost is shown apart. It relies on the grid meters of your Energy dashboard. Leave empty if nothing limits your export. If you have a battery, give its capacity and its level in the settings too: the limit waits for them.",
           "battery_charge_schedule": "Create a schedule helper in Home Assistant with your cheap or free hours, and choose it here."
         }
       },

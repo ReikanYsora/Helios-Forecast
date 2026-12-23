@@ -624,6 +624,15 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 not_applicable=True,
             )
             return None
+        if battery is None:
+            # Limits alone, and the walk would send the sun nowhere but to the house while a battery fills.
+            sources = await self._energy_sources()
+            if sources is not None and sources.battery:
+                self._battery_off(
+                    "the limits of the installation are not applied: the Energy dashboard has a battery that Helios "
+                    "Forecast knows nothing of (set its capacity and its state of charge sensor in the options)"
+                )
+                return None
         if battery is not None:
             soc_state = self.hass.states.get(battery.soc_entity)
             if soc_state is None or soc_state.state in ("unknown", "unavailable"):
@@ -936,7 +945,11 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 self._trend_ref = None
 
         anchor = trend_anchor_hour_from_config(data)
-        if self._history_ready and should_capture(self._trend_ref, today_date, now, anchor):
+        if (
+            self._history_ready
+            and not self._limits_waiting
+            and should_capture(self._trend_ref, today_date, now, anchor)
+        ):
             self._trend_ref = TrendReference(date=today_date, kwh=current, captured_at=dt_util.utcnow())
             await self._trend_store.async_save(
                 {

@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Heures de décharge forcée (planning, optionnel)"
         },
         "data_description": {
-          "export_limit_kw": "La prévision est alors ramenée à ce que la maison, la batterie et le réseau peuvent absorber, et ce qui est perdu est affiché à part. Elle s'appuie sur les compteurs réseau de votre tableau Énergie. Laissez vide si rien ne limite votre injection.",
+          "export_limit_kw": "La prévision est alors ramenée à ce que la maison, la batterie et le réseau peuvent absorber, et ce qui est perdu est affiché à part. Elle s'appuie sur les compteurs réseau de votre tableau Énergie. Laissez vide si rien ne limite votre injection. Si vous avez une batterie, indiquez aussi sa capacité et son niveau dans les réglages : la limite les attend.",
           "battery_charge_schedule": "Créez une entrée « Planning » dans Home Assistant avec vos heures creuses ou gratuites, puis choisissez-la ici."
         }
       },

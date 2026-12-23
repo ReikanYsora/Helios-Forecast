@@ -192,6 +192,9 @@ could still use by starting something.
   the past hours spent at the limit, so that they are not learned as a dark sky.
 - **Inverter AC output limit**: for hybrids whose battery takes on the DC side what the inverter cannot pass.
 
+If you have a battery, give its capacity and its state of charge sensor in the settings as well. As long as the Energy
+dashboard shows a battery the integration was not told of, the limits are not applied, and the log says so.
+
 It rests on what your home usually uses at that hour of the week, so read it as an estimate.
 
 ---

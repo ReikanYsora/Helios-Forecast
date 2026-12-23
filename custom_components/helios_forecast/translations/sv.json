@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Timmar med tvingad urladdning (schema, valfritt)"
         },
         "data_description": {
-          "export_limit_kw": "Prognosen begränsas då till det som huset, batteriet och nätet kan ta emot, och förlusten visas för sig. Den använder nätmätarna i din Energi-panel. Lämna tomt om inget begränsar din export.",
+          "export_limit_kw": "Prognosen begränsas då till det som huset, batteriet och nätet kan ta emot, och förlusten visas för sig. Den använder nätmätarna i din Energi-panel. Lämna tomt om inget begränsar din export. Har du ett batteri, ange även dess kapacitet och nivå i inställningarna: gränsen väntar på dem.",
           "battery_charge_schedule": "Skapa en schemahjälpare i Home Assistant med dina billiga eller fria timmar och välj den här."
         }
       },

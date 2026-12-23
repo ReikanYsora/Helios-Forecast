@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Horas de descarga forzada (horario, opcional)"
         },
         "data_description": {
-          "export_limit_kw": "La previsión se limita entonces a lo que pueden absorber la casa, la batería y la red, y lo que se pierde se muestra aparte. Usa los contadores de red de tu panel de Energía. Déjalo vacío si nada limita tu inyección.",
+          "export_limit_kw": "La previsión se limita entonces a lo que pueden absorber la casa, la batería y la red, y lo que se pierde se muestra aparte. Usa los contadores de red de tu panel de Energía. Déjalo vacío si nada limita tu inyección. Si tienes una batería, indica también su capacidad y su nivel en los ajustes: el límite los espera.",
           "battery_charge_schedule": "Crea en Home Assistant un ayudante de horario con tus horas baratas o gratuitas y elígelo aquí."
         }
       },

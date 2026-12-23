@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Ure prisilnega praznjenja (urnik, neobvezno)"
         },
         "data_description": {
-          "export_limit_kw": "Napoved se takrat omeji na to, kar lahko sprejmejo hiša, baterija in omrežje, izguba pa je prikazana posebej. Uporablja omrežne števce iz nadzorne plošče Energija. Pustite prazno, če oddaje nič ne omejuje.",
+          "export_limit_kw": "Napoved se takrat omeji na to, kar lahko sprejmejo hiša, baterija in omrežje, izguba pa je prikazana posebej. Uporablja omrežne števce iz nadzorne plošče Energija. Pustite prazno, če oddaje nič ne omejuje. Če imate baterijo, v nastavitvah navedite tudi njeno kapaciteto in napolnjenost: omejitev čaka nanju.",
           "battery_charge_schedule": "V Home Assistantu ustvarite pomočnika Urnik s poceni ali brezplačnimi urami in ga izberite tukaj."
         }
       },

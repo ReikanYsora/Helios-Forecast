@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Tímar þvingaðrar afhleðslu (tímaáætlun, valfrjálst)"
         },
         "data_description": {
-          "export_limit_kw": "Spáin er þá takmörkuð við það sem húsið, rafhlaðan og netið geta tekið við og tapið er sýnt sér. Hún notar netmælana í Orkuyfirlitinu. Skildu eftir autt ef ekkert takmarkar útflutninginn.",
+          "export_limit_kw": "Spáin er þá takmörkuð við það sem húsið, rafhlaðan og netið geta tekið við og tapið er sýnt sér. Hún notar netmælana í Orkuyfirlitinu. Skildu eftir autt ef ekkert takmarkar útflutninginn. Ef þú ert með rafhlöðu skaltu líka gefa upp rýmd hennar og hleðslu í stillingunum: takmörkunin bíður eftir þeim.",
           "battery_charge_schedule": "Búðu til tímaáætlun í Home Assistant með ódýru eða fríu tímunum þínum og veldu hana hér."
         }
       },

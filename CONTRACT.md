@@ -458,7 +458,8 @@ orientation.
 - **Limits (2026.12.0, optional).** A **grid export limit** (kW, 0 included) and an **inverter AC limit** (kW). With
   either set, `pv_w` and everything derived from it is held to what the house, the battery and the grid can take, step
   by step along the battery projection; the band follows. The benchmark and the learning keep reading the forecast from
-  before the limits. Without a consumption profile (no Energy dashboard) the limits are not applied.
+  before the limits. Without a consumption profile (no Energy dashboard), or with a battery in
+  the Energy dashboard that is not configured here, the limits are not applied.
 - **Curtailment signal (optional):** a binary sensor, input boolean or switch that
   is on while the inverter is held back for a reason the sky cannot explain (zero
   export, a grid limit). Its hours are excluded from the learning as above.

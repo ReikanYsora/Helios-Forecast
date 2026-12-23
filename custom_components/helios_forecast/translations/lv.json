@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Piespiedu izlādes stundas (grafiks, neobligāts)"
         },
         "data_description": {
-          "export_limit_kw": "Prognoze tad tiek ierobežota līdz tam, ko var uzņemt māja, akumulators un tīkls, un zudumi tiek rādīti atsevišķi. Tā izmanto tīkla skaitītājus no jūsu Enerģijas paneļa. Atstājiet tukšu, ja nodošanu nekas neierobežo.",
+          "export_limit_kw": "Prognoze tad tiek ierobežota līdz tam, ko var uzņemt māja, akumulators un tīkls, un zudumi tiek rādīti atsevišķi. Tā izmanto tīkla skaitītājus no jūsu Enerģijas paneļa. Atstājiet tukšu, ja nodošanu nekas neierobežo. Ja jums ir akumulators, iestatījumos norādiet arī tā ietilpību un uzlādes līmeni: ierobežojums tos gaida.",
           "battery_charge_schedule": "Izveidojiet Home Assistant grafika palīgu ar savām lētajām vai bezmaksas stundām un izvēlieties to šeit."
         }
       },

@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Godziny wymuszonego rozładowania (harmonogram, opcjonalnie)"
         },
         "data_description": {
-          "export_limit_kw": "Prognoza jest wtedy ograniczona do tego, co mogą przyjąć dom, bateria i sieć, a strata jest pokazana osobno. Korzysta z liczników sieci z Twojego panelu Energia. Zostaw puste, jeśli nic nie ogranicza oddawania.",
+          "export_limit_kw": "Prognoza jest wtedy ograniczona do tego, co mogą przyjąć dom, bateria i sieć, a strata jest pokazana osobno. Korzysta z liczników sieci z Twojego panelu Energia. Zostaw puste, jeśli nic nie ogranicza oddawania. Jeśli masz baterię, podaj w ustawieniach także jej pojemność i stan naładowania: limit na nie czeka.",
           "battery_charge_schedule": "Utwórz w Home Assistant pomocnika „Harmonogram” z tanimi lub darmowymi godzinami i wybierz go tutaj."
         }
       },

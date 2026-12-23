@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Ore di scarica forzata (pianificazione, opzionale)"
         },
         "data_description": {
-          "export_limit_kw": "La previsione viene quindi limitata a ciò che casa, batteria e rete possono assorbire, e quanto si perde è mostrato a parte. Usa i contatori di rete della tua dashboard Energia. Lascia vuoto se nulla limita la tua immissione.",
+          "export_limit_kw": "La previsione viene quindi limitata a ciò che casa, batteria e rete possono assorbire, e quanto si perde è mostrato a parte. Usa i contatori di rete della tua dashboard Energia. Lascia vuoto se nulla limita la tua immissione. Se hai una batteria, indica anche la sua capacità e il suo livello nelle impostazioni: il limite li attende.",
           "battery_charge_schedule": "Crea in Home Assistant un aiutante Pianificazione con le tue ore economiche o gratuite e sceglilo qui."
         }
       },

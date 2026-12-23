@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Priverstinio iškrovimo valandos (tvarkaraštis, neprivaloma)"
         },
         "data_description": {
-          "export_limit_kw": "Prognozė tada ribojama tuo, ką gali priimti namas, baterija ir tinklas, o nuostoliai rodomi atskirai. Naudojami jūsų energijos skydelio tinklo skaitikliai. Palikite tuščia, jei atidavimo niekas neriboja.",
+          "export_limit_kw": "Prognozė tada ribojama tuo, ką gali priimti namas, baterija ir tinklas, o nuostoliai rodomi atskirai. Naudojami jūsų energijos skydelio tinklo skaitikliai. Palikite tuščia, jei atidavimo niekas neriboja. Jei turite bateriją, nustatymuose nurodykite ir jos talpą bei įkrovos lygį: riba jų laukia.",
           "battery_charge_schedule": "Home Assistant sukurkite tvarkaraščio pagalbininką su pigiomis ar nemokamomis valandomis ir pasirinkite jį čia."
         }
       },

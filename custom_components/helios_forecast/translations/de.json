@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Zeiten für erzwungenes Entladen (Zeitplan, optional)"
         },
         "data_description": {
-          "export_limit_kw": "Die Prognose wird dann auf das begrenzt, was Haus, Batterie und Netz aufnehmen können, und der Verlust wird getrennt angezeigt. Grundlage sind die Netzzähler deines Energie-Dashboards. Leer lassen, wenn nichts deine Einspeisung begrenzt.",
+          "export_limit_kw": "Die Prognose wird dann auf das begrenzt, was Haus, Batterie und Netz aufnehmen können, und der Verlust wird getrennt angezeigt. Grundlage sind die Netzzähler deines Energie-Dashboards. Leer lassen, wenn nichts deine Einspeisung begrenzt. Wenn du eine Batterie hast, gib in den Einstellungen auch ihre Kapazität und ihren Ladezustand an: Die Begrenzung wartet darauf.",
           "battery_charge_schedule": "Lege in Home Assistant einen Zeitplan-Helfer mit deinen günstigen oder kostenlosen Stunden an und wähle ihn hier aus."
         }
       },

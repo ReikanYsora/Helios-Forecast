@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Ore de descărcare forțată (program, opțional)"
         },
         "data_description": {
-          "export_limit_kw": "Prognoza este limitată la ceea ce pot prelua casa, bateria și rețeaua, iar pierderea este afișată separat. Folosește contoarele de rețea din panoul Energie. Lăsați gol dacă nimic nu limitează injecția.",
+          "export_limit_kw": "Prognoza este limitată la ceea ce pot prelua casa, bateria și rețeaua, iar pierderea este afișată separat. Folosește contoarele de rețea din panoul Energie. Lăsați gol dacă nimic nu limitează injecția. Dacă aveți o baterie, indicați în setări și capacitatea și nivelul ei: limita le așteaptă.",
           "battery_charge_schedule": "Creați în Home Assistant un ajutor de tip program cu orele ieftine sau gratuite și alegeți-l aici."
         }
       },

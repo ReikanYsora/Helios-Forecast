@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Uren met geforceerd ontladen (schema, optioneel)"
         },
         "data_description": {
-          "export_limit_kw": "De prognose wordt dan begrensd tot wat huis, batterij en net kunnen opnemen, en het verlies wordt apart getoond. Dit gebruikt de netmeters van je Energie-dashboard. Laat leeg als niets je teruglevering begrenst.",
+          "export_limit_kw": "De prognose wordt dan begrensd tot wat huis, batterij en net kunnen opnemen, en het verlies wordt apart getoond. Dit gebruikt de netmeters van je Energie-dashboard. Laat leeg als niets je teruglevering begrenst. Heb je een batterij, vul dan ook haar capaciteit en laadtoestand in bij de instellingen: de limiet wacht daarop.",
           "battery_charge_schedule": "Maak in Home Assistant een schema-helper met je goedkope of gratis uren en kies die hier."
         }
       },

@@ -125,7 +125,7 @@
           "battery_discharge_schedule": "Timer med tvungen afladning (tidsplan, valgfri)"
         },
         "data_description": {
-          "export_limit_kw": "Prognosen begrænses så til det, huset, batteriet og nettet kan tage imod, og tabet vises for sig. Den bruger netmålerne fra dit Energi-dashboard. Lad feltet stå tomt, hvis intet begrænser din eksport.",
+          "export_limit_kw": "Prognosen begrænses så til det, huset, batteriet og nettet kan tage imod, og tabet vises for sig. Den bruger netmålerne fra dit Energi-dashboard. Lad feltet stå tomt, hvis intet begrænser din eksport. Har du et batteri, så angiv også dets kapacitet og niveau i indstillingerne: grænsen venter på dem.",
           "battery_charge_schedule": "Opret en tidsplan-hjælper i Home Assistant med dine billige eller gratis timer, og vælg den her."
         }
       },
