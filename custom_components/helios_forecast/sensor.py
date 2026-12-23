@@ -70,11 +70,12 @@ def _forecast_attrs(data: ForecastData) -> dict:
 def _day_attrs(data: ForecastData, i: int) -> dict:
     """A day's low and high, and its hours one by one, in the shape seven-day forecast cards read (#69, #98).
 
-    Each hour carries its own low and high; those of the day are narrower than their sum (summary.py).
+    Each hour carries its own low and high; those of the day are narrower than their sum (summary.py). The hours are
+    those the day's figure adds up, the elapsed ones included.
     """
     day = data.summary.days[i]
     hours: dict[datetime, list[ForecastPoint]] = {}
-    for p in data.points:
+    for p in data.served:
         if p.t.date().isoformat() == day.date:
             hours.setdefault(p.t.replace(minute=0, second=0, microsecond=0), []).append(p)
     out: dict = {

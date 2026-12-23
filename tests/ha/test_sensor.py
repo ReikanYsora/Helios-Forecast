@@ -68,6 +68,7 @@ def _forecast_data(now: datetime, *, battery_soc: list[BatterySocPoint] | None =
         reliability=reliability,
         trend=trend,
         battery_soc=battery_soc or [],
+        served=points,
     )
 
 
@@ -309,6 +310,7 @@ def test_today_trend_sensor_unknown_reference(hass, entry, coordinator) -> None:
         reliability=data.reliability,
         trend=unknown_trend,
         battery_soc=data.battery_soc,
+        served=data.served,
     )
     entity = sensor_mod.HeliosTodayTrendSensor(coordinator, entry)
     assert entity.native_value is None

@@ -172,6 +172,8 @@ class ForecastData:
     # against the learned consumption profile. Empty when the battery feature is off or has no
     # usable input (no capacity / SoC entity / consumption history). Feeds the SoC sensor + service.
     battery_soc: List[BatterySocPoint]
+    # The curve the summary adds up: ``points``, its elapsed steps as the learning corrects them.
+    served: List[ForecastPoint]
 
 
 class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
@@ -464,6 +466,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             reliability=reliability,
             trend=trend,
             battery_soc=battery_soc,
+            served=served,
         )
 
     async def _weather(self, session, lat: float, lon: float) -> Optional[WeatherSeries]:

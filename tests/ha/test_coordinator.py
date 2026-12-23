@@ -1183,3 +1183,19 @@ async def test_the_weather_is_asked_where_the_owner_said_and_the_diagnostics_do_
 
     report = str(await async_get_config_entry_diagnostics(hass, entry))
     assert "home-7" not in report and "k-123" not in report
+
+
+async def test_the_hours_of_today_add_up_to_its_total(hass, monkeypatch, freezer) -> None:
+    """The total reads the elapsed steps as the learning corrects them; the hours read them raw, and fell short."""
+    from custom_components.helios_forecast.sensor import _day_attrs
+
+    freezer.move_to("2026-06-20 13:20:00+00:00")
+    monkeypatch.setattr(coordinator_mod, "fetch_weather", AsyncMock(return_value=make_weather_series(dt_util.utcnow())))
+    monkeypatch.setattr(
+        coordinator_mod, "enrich_archive_points", lambda points, *_: [replace(p, pv_w=p.pv_w / 2) for p in points]
+    )
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass, {"arrays": [{"tilt": 30, "azimuth": 180, "kwp": 6.0}]}))
+    await coordinator.async_refresh()
+    for i in (0, 1):
+        total = coordinator.data.summary.days[i].energy_kwh
+        assert total > 1.0 and abs(sum(h["kwh"] for h in _day_attrs(coordinator.data, i)["hours"]) - total) < 0.01
