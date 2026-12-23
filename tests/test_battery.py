@@ -300,3 +300,27 @@ def test_behind_an_ac_limit_the_battery_takes_what_the_inverter_cannot_pass() ->
     rooms = _rooms([3600.0] * 3, 2000.0, GridLimits(ac_w=1200.0), start=0.94)
     assert rooms[0] == 1200.0 + 2400.0  # 600 Wh left, over a quarter of an hour
     assert rooms[1:] == [1200.0, 1200.0]
+
+
+def test_a_forced_discharge_only_goes_where_something_takes_it() -> None:
+    """Found in review: with no right to export, a battery forced to empty has the house and nothing else."""
+
+    def left(pv: float, limits: GridLimits) -> float:
+        config = _config(max_discharge_w=5000.0, efficiency=1.0)
+        steps = walk(
+            config,
+            1.0,
+            _points([pv] * 8),
+            _flat_load(300.0),
+            now=_NOW,
+            tz=_UTC,
+            horizon_hours=2,
+            limits=limits,
+            discharging=lambda _t: True,
+        )
+        return steps[-1].soc
+
+    assert left(0.0, GridLimits(export_w=0.0)) == 94.0  # two hours of 300 W
+    assert left(300.0, GridLimits(export_w=0.0)) == 100.0  # the sun already serves the house
+    assert left(0.0, GridLimits(export_w=700.0)) == 80.0
+    assert left(0.0, GridLimits()) == 0.0

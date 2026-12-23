@@ -11,7 +11,7 @@ Any of these signals marks an hour:
   - an optional curtailment entity the user provides (binary sensor, input boolean or switch) was on for
     at least half the hour: zero-export and grid-limited setups the integration cannot see by itself;
   - an export limit is configured and the grid meters of the Energy dashboard show the installation at it: exporting
-    as much as it may, or, where it may not export at all, buying next to nothing with nowhere left to put more.
+    as much as it may, or, where it may not export at all, buying next to nothing while its battery is full or at rest.
 
 Pure, no Home Assistant imports.
 """
@@ -63,6 +63,7 @@ def flag_curtailed(
     export_kwh_by_start_ms: Optional[Dict[float, float]] = None,
     import_kwh_by_start_ms: Optional[Dict[float, float]] = None,
     has_battery: bool = False,
+    battery_kwh_by_start_ms: Optional[Dict[float, float]] = None,
 ) -> List[ProductionBucket]:
     """The same buckets, `curtailed` set where either signal says the inverter was held back.
 
@@ -70,7 +71,9 @@ def flag_curtailed(
     `cap_w` is the inverter cap in watts (None or non-finite = unknown, the battery signal is then
     unusable, a full battery under a heavy house load is not curtailment); `on_intervals` are the
     curtailment entity's on periods. `export_limit_w` with the hour's grid energy both ways adds the export
-    signal; an hour the meters do not cover is not marked."""
+    signal; an hour the meters do not cover is not marked. ``battery_kwh_by_start_ms`` is what went through the
+    battery that hour, in or out: with a zero export, a battery at rest while the house buys nothing is one that
+    takes no more, whether or not its level is known."""
     cap = cap_w if (cap_w is not None and math.isfinite(cap_w) and cap_w > 0) else None
     out: List[ProductionBucket] = []
     for b in buckets:
@@ -85,9 +88,12 @@ def flag_curtailed(
             if export_limit_w > 0:
                 exported = (export_kwh_by_start_ms or {}).get(b.start_ms)
                 curtailed = exported is not None and exported * 1000.0 / hours >= EXPORT_FRACTION * export_limit_w
-            elif full or not has_battery:
+            else:
+                trickle_kwh = max(TRICKLE_W, TRICKLE_FRACTION * avg_w) * hours / 1000.0
+                moved = (battery_kwh_by_start_ms or {}).get(b.start_ms)
+                at_rest = moved is not None and moved <= trickle_kwh
                 bought = (import_kwh_by_start_ms or {}).get(b.start_ms)
-                curtailed = bought is not None and bought * 1000.0 / hours <= max(TRICKLE_W, TRICKLE_FRACTION * avg_w)
+                curtailed = bought is not None and bought <= trickle_kwh and (full or at_rest or not has_battery)
         if not curtailed and on_intervals and _on_share(b.start_ms, b.end_ms, on_intervals) >= ON_FRACTION:
             curtailed = True
         out.append(replace(b, curtailed=True) if curtailed and not b.curtailed else b)

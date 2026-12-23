@@ -36,7 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from homeassistant.helpers import issue_registry as ir
 
     from . import archive, export, services, websocket
-    from .config import CONF_BATTERY_SOC_ENTITY
+    from .config import CONF_BATTERY_CAPACITY_ENTITY, CONF_BATTERY_SOC_ENTITY
     from .coordinator import HeliosForecastCoordinator
 
     # Clear the legacy multi-line repair issue if one is still registered against this entry.
@@ -65,12 +65,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     minute, second = refresh_phase(entry.entry_id)
     entry.async_on_unload(async_track_time_change(hass, _hour_rolled_over, minute=minute, second=second))
 
-    # Re-project the battery SoC the moment its source entity comes back from unavailable/unknown
+    # Re-project the battery SoC the moment its level, or its capacity, comes back from unavailable/unknown
     # rather than waiting for the 30-minute tick: battery integrations are often briefly unavailable
     # at startup. Armed before the first refresh: that refresh routinely runs before the entity
     # exists, and its arrival right afterwards is the transition this listener catches.
-    soc_entity = {**entry.data, **entry.options}.get(CONF_BATTERY_SOC_ENTITY)
-    if soc_entity:
+    config = {**entry.data, **entry.options}
+    awaited = [config[key] for key in (CONF_BATTERY_SOC_ENTITY, CONF_BATTERY_CAPACITY_ENTITY) if config.get(key)]
+    if awaited:
         from homeassistant.helpers.event import async_track_state_change_event
 
         _UNAVAILABLE = ("unavailable", "unknown")
@@ -86,7 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if old_state is None or old_state.state in _UNAVAILABLE:
                 hass.async_create_task(coordinator.async_request_refresh())
 
-        entry.async_on_unload(async_track_state_change_event(hass, [soc_entity], _soc_recovered))
+        entry.async_on_unload(async_track_state_change_event(hass, awaited, _soc_recovered))
 
     # While Home Assistant starts, the refresh below leaves the recorder alone (coordinator._history_ready).
     # This one, once it has started, brings in everything learned from it.

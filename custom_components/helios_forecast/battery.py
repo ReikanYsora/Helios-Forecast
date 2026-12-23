@@ -171,6 +171,8 @@ def walk(
             soc_wh += min(power_w, space_w) * dt_h * side_eff
         elif discharging is not None and discharging(local):
             power_w = max_discharge_w if math.isfinite(max_discharge_w) else cap_wh * _DEFAULT_C_RATE
+            # Into the house and what the grid accepts, after the sun: a battery has nowhere else to empty itself.
+            power_w = min(power_w, max(0.0, min(limits.ac_w, load_w + limits.export_w) - point.pv_w))
             soc_wh -= min(power_w * dt_h / side_eff, max(0.0, soc_wh - min_wh))
         elif net_w >= 0.0:
             # Surplus charges the battery, capped by the charge power and the room left.

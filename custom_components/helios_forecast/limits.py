@@ -21,15 +21,24 @@ from .battery import Step, Window
 from .forecast import ForecastPoint
 from .solar.residual import ProductionBucket
 
+# The point in progress began less than a step ago.
+_IN_PROGRESS_S = 15 * 60
+
 _DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
-def hold_to_room(points: List[ForecastPoint], steps: Sequence[Step]) -> List[ForecastPoint]:
+def hold_to_room(points: List[ForecastPoint], steps: Sequence[Step], now: datetime) -> List[ForecastPoint]:
     """The points held under the room there is for them, each keeping what the sun offered in ``pv_potential_w``.
 
-    The band follows: its high side cannot be delivered either. A point the walk did not reach is left alone.
+    The band follows: its high side cannot be delivered either. A point the walk did not reach is left alone. The
+    walk starts at the first point still to come, so the one in progress, the "now" of every sensor, takes the
+    room of that first step.
     """
     room = {step.t.timestamp(): step.room_w for step in steps}
+    if steps:
+        begun = max((p.t.timestamp() for p in points if p.t <= now), default=None)
+        if begun is not None and now.timestamp() - begun < _IN_PROGRESS_S:
+            room.setdefault(begun, steps[0].room_w)
     return [_held(p, room.get(p.t.timestamp())) for p in points]
 
 

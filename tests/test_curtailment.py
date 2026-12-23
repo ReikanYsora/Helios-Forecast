@@ -101,3 +101,20 @@ def test_zero_export_holds_back_when_the_house_buys_nothing() -> None:
     assert held(0.01, has_battery=True, soc_max_by_start_ms={0.0: 79.0}, full_soc_pct=78.0)
     # A dark hour is a dark hour.
     assert not flag_curtailed([_hour(0.0)], export_limit_w=0.0, import_kwh_by_start_ms={0.0: 0.0})[0].curtailed
+
+
+def test_a_battery_known_only_by_its_meters_is_read_on_them() -> None:
+    """Found in review: a battery of the Energy dashboard that Helios was not told of was charging, and the hour was
+    set aside as held back because the house bought nothing."""
+
+    def held(moved: float, production: float = 3.0) -> bool:
+        return flag_curtailed(
+            [_hour(production)],
+            export_limit_w=0.0,
+            import_kwh_by_start_ms={0.0: 0.0},
+            has_battery=True,
+            battery_kwh_by_start_ms={0.0: moved},
+        )[0].curtailed
+
+    assert not held(2.4)  # it is filling, or helping: the sun has somewhere to go
+    assert held(0.02)  # at rest while the house buys nothing: there is no more room

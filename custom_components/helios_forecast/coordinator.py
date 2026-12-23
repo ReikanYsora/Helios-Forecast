@@ -34,6 +34,7 @@ from homeassistant.util import dt as dt_util
 
 from .config import (
     BATTERY_ENTITIES,
+    battery_expected,
     battery_from_config,
     grid_limits_from_config,
     benchmark_enabled_from_config,
@@ -237,6 +238,9 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         self._issued_saved_at: Optional[datetime] = None
         # The last value each battery entity gave, so that one gone quiet does not change the battery's size.
         self._battery_values: Dict[str, float] = {}
+        # The limits are configured but the battery has not answered yet: this refresh forecasts what the sun offers,
+        # and nothing that is written down once and for good may be taken from it.
+        self._limits_waiting = False
         # Last-logged reason the battery SoC projection was skipped, so _battery_off() warns once per reason.
         self._battery_off_logged: Optional[str] = None
         # Benchmark: the hour whose prediction was last handed to the collector, this integration's
@@ -391,8 +395,10 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         potential = points
         battery_soc, steps = await self._battery_steps(data, points, now, limits)
         if limits is not None:
-            points = hold_to_room(hold_to_measured(points, self._production_buckets), steps)
-            self.elapsed_points = hold_to_measured(self.elapsed_points, self._production_buckets)
+            points = hold_to_room(hold_to_measured(points, self._production_buckets), steps, now)
+            self.elapsed_points = hold_to_room(
+                hold_to_measured(self.elapsed_points, self._production_buckets), steps, now
+            )
 
         # The sensors read the same curve the card draws: clamped up to now, raw after it. "Now" always
         # falls inside a step that began in the past, so power_now used to answer from a raw elapsed
@@ -604,6 +610,13 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
         """
         battery = battery_from_config(data)
         start = 0.0
+        self._limits_waiting = False
+        if battery is None and battery_expected(data):
+            # Its size comes from an entity that has not spoken yet. Walked without it, the installation would be
+            # held to what a house with no battery can use.
+            self._limits_waiting = limits is not None
+            self._battery_off("the entity the battery capacity is read from has no value yet", transient=True)
+            return None
         if battery is None and limits is None:
             self._battery_off(
                 "no battery is configured in the integration options (set the battery capacity and the "
@@ -617,6 +630,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 # Transient at startup or while the battery integration warms up. A state listener re-projects
                 # the moment the entity comes back (see async_setup_entry), so this is logged gently rather
                 # than as a misconfiguration.
+                self._limits_waiting = limits is not None
                 self._battery_off(f"the SoC entity {battery.soc_entity} is unavailable", transient=True)
                 return None
             try:
@@ -808,6 +822,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
 
         tomorrow = now.date() + timedelta(days=1)
         # Written once and for good, so never from the uncorrected forecast of a starting Home Assistant.
+        if self._limits_waiting:
+            return self._day_ahead
         if tomorrow not in self._day_ahead and len(summary.days) > 1 and self._history_ready:
             self._day_ahead[tomorrow] = summary.days[1].energy_kwh
             oldest = now.date() - timedelta(days=SKILL_WINDOW_DAYS + 1)
@@ -859,7 +875,7 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 except (TypeError, ValueError):
                     continue
             self._issued_loaded = True
-        if not self._history_ready:
+        if not self._history_ready or self._limits_waiting:
             return
         begins, ends = now.timestamp(), (now + timedelta(days=2)).timestamp()
         for iso, wh in summary.wh_hours.items():
@@ -1111,12 +1127,15 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 on_intervals = on_intervals_from_states(states, start.timestamp() * 1000.0, end.timestamp() * 1000.0)
             except Exception as err:  # noqa: BLE001 - best-effort
                 _LOGGER.debug("Curtailment entity history unavailable: %s", err)
-        exported = bought = None
+        exported = bought = moved = None
+        has_battery = bool(soc_entity)
         if limited_export:
             sources = await self._energy_sources()
             if sources is not None:
                 exported = await self._grid_kwh(sources.grid_export, start, end)
                 bought = await self._grid_kwh(sources.grid_import, start, end)
+                moved = await self._grid_kwh(sources.battery, start, end)
+                has_battery = has_battery or bool(sources.battery)
         if soc_max_by_start_ms is None and not on_intervals and exported is None and bought is None:
             return production
         return flag_curtailed(
@@ -1129,7 +1148,8 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
             export_limit_w=limits.export_w if limits is not None else None,
             export_kwh_by_start_ms=exported,
             import_kwh_by_start_ms=bought,
-            has_battery=bool(soc_entity),
+            has_battery=has_battery,
+            battery_kwh_by_start_ms=moved,
         )
 
     async def _grid_kwh(self, stat_ids: List[str], start: datetime, end: datetime) -> Optional[Dict[float, float]]:

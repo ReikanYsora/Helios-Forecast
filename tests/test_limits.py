@@ -22,7 +22,7 @@ def _points(*watts: float) -> list[ForecastPoint]:
 def test_the_forecast_and_its_band_are_held_under_the_room_and_the_loss_is_kept() -> None:
     points = _points(1000.0, 3000.0, 3000.0)
     steps = [Step(t=p.t, soc=100.0, room_w=2000.0) for p in points[:2]]
-    low, held, beyond = hold_to_room(points, steps)
+    low, held, beyond = hold_to_room(points, steps, _T0)
     assert (low.pv_w, low.pv_p90, lost_w(low)) == (1000.0, 1500.0, 0.0)
     assert (held.pv_w, held.pv_p10, held.pv_p90, held.pv_potential_w) == (2000.0, 1500.0, 2000.0, 3000.0)
     assert lost_w(held) == 1000.0
@@ -52,3 +52,15 @@ def test_a_schedule_helper_reads_as_a_window() -> None:
     assert [inside(monday.replace(hour=h)) for h in (10, 11, 13, 14, 21, 23)] == [False, True, True, False, False, True]
     assert inside(monday + timedelta(days=1, hours=23, minutes=59)) and not inside(monday + timedelta(days=2))
     assert window_from_schedule({}) is None and window_from_schedule({"monday": [{"from": "x", "to": "y"}]}) is None
+
+
+def test_the_quarter_of_an_hour_in_progress_is_held_too() -> None:
+    """Found in review: it began before the walk did, and it is the one every "now" reads."""
+    points = _points(3000.0, 3000.0, 3000.0, 3000.0)
+    steps = [Step(t=p.t, soc=100.0, room_w=400.0) for p in points[2:]]
+
+    def held(minutes: int) -> list[float]:
+        return [p.pv_w for p in hold_to_room(points, steps, _T0 + timedelta(minutes=minutes))]
+
+    assert held(22) == [3000.0, 400.0, 400.0, 400.0]  # the second quarter is under way
+    assert held(30) == [3000.0, 3000.0, 400.0, 400.0]  # the third one just began, and the walk with it

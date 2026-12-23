@@ -184,3 +184,9 @@ def test_well_covered_sources_keep_every_hour() -> None:
     profile = build_consumption_profile(sources, buckets, _UTC)
     assert profile is not None
     assert profile.samples == 48
+
+
+def test_the_battery_meters_are_told_apart() -> None:
+    prefs = {"energy_sources": [{"type": "battery", "stat_energy_from": "sensor.out", "stat_energy_to": "sensor.in"}]}
+    assert consumption_sources(prefs).battery == ["sensor.out", "sensor.in"]
+    assert consumption_sources({}).battery == []

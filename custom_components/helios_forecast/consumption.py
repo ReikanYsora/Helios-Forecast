@@ -33,6 +33,8 @@ class ConsumptionSources:
     # Among them, the grid meters: what was bought, and what was sold.
     grid_import: List[str] = field(default_factory=list)
     grid_export: List[str] = field(default_factory=list)
+    # And those of the batteries, both ways.
+    battery: List[str] = field(default_factory=list)
 
 
 def _add(signed: Dict[str, int], stat_id: Optional[str], sign: int) -> None:
@@ -50,6 +52,7 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
     signed: Dict[str, int] = {}
     bought: List[str] = []
     sold: List[str] = []
+    battery: List[str] = []
     for src in (prefs or {}).get("energy_sources") or []:
         source_type = src.get("type")
         if source_type == "solar":
@@ -57,6 +60,7 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
         elif source_type == "battery":
             _add(signed, src.get("stat_energy_from"), +1)  # discharge, out of the battery
             _add(signed, src.get("stat_energy_to"), -1)  # charge, into the battery
+            battery += [src.get("stat_energy_from"), src.get("stat_energy_to")]
         elif source_type == "grid":
             # The dashboard keeps the grid meters at the top level since the unified source format
             # (homeassistant/components/energy/data.py, GRID_SOURCE_SCHEMA): the import meter in
@@ -70,7 +74,12 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
                 _add(signed, flow.get("stat_energy_to"), -1)  # export
             bought += [src.get("stat_energy_from"), *(f.get("stat_energy_from") for f in src.get("flow_from") or [])]
             sold += [src.get("stat_energy_to"), *(f.get("stat_energy_to") for f in src.get("flow_to") or [])]
-    return ConsumptionSources(signed=signed, grid_import=[i for i in bought if i], grid_export=[i for i in sold if i])
+    return ConsumptionSources(
+        signed=signed,
+        grid_import=[i for i in bought if i],
+        grid_export=[i for i in sold if i],
+        battery=[i for i in battery if i],
+    )
 
 
 @dataclass(frozen=True)

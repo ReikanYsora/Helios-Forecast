@@ -1081,3 +1081,41 @@ async def test_the_diagnostics_say_what_the_learning_is_worth(hass, hass_storage
     assert report["learning_performance"]["valid_days"] == 1
     # And the file people attach to a public issue does not say where they live.
     assert report["config"]["latitude"] == report["config"]["arrays"][0]["latitude"] == 48.9
+
+
+async def test_what_is_held_back_now_does_not_depend_on_the_minute(hass, monkeypatch, freezer) -> None:
+    for minute in ("00", "07"):
+        freezer.move_to(f"2026-06-20 20:{minute}:00+00:00")
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={"arrays": [{"tilt": 30, "azimuth": 180, "kwp": 6.0}], "export_limit_kw": 0},
+            entry_id=f"at_{minute}",
+        )
+        coordinator = HeliosForecastCoordinator(hass, entry)
+        _with_house(monkeypatch, coordinator, 400.0)
+        await coordinator.async_refresh()
+        summary = coordinator.data.summary
+        assert summary.power_now_w == pytest.approx(400.0, abs=1.0) and summary.power_lost_now_w > 100.0
+
+
+async def test_a_battery_that_has_not_answered_yet_limits_nothing_and_marks_nothing(hass, monkeypatch, freezer) -> None:
+    """Found in review: its capacity comes from an entity still silent at startup, and the installation was held to
+    what a house without a battery can use."""
+    freezer.move_to("2026-06-20 16:00:00+00:00")
+    hass.states.async_set("sensor.soc", "20")
+    data = {
+        "arrays": [{"tilt": 30, "azimuth": 180, "kwp": 6.0}],
+        "export_limit_kw": 0,
+        "battery_soc_entity": "sensor.soc",
+        "battery_capacity_entity": "sensor.size",
+    }
+    coordinator = HeliosForecastCoordinator(hass, _entry(hass, data))
+    _with_house(monkeypatch, coordinator, 400.0)
+    await coordinator.async_refresh()
+    assert coordinator.data.summary.days[1].lost_kwh == 0.0
+    assert coordinator._day_ahead == {} and coordinator._issued == {}  # nothing to regret later
+
+    hass.states.async_set("sensor.size", "10")
+    await coordinator.async_refresh()
+    assert coordinator.data.summary.days[1].lost_kwh > 0.0
+    assert len(coordinator._day_ahead) == 1 and coordinator._issued
