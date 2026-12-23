@@ -28,17 +28,14 @@ Home Assistant already knows how to show it.
 
 ---
 
-> ### Update to 2026.9.6 as soon as you can
+> ### Please update to 2026.12.0
 >
-> Every version before this one could take an entire hour of long-term statistics down with it, and
-> not only its own: when the recorder's hourly compile hit the collision this integration caused, it
-> rolled the whole hour back, so **every integration on that machine silently lost that hour of
-> history**. It was not rare. On one instance, two hours of a single day kept 14 series out of 494.
+> Every forecast here is made of [Open-Meteo](https://open-meteo.com/), a free service, and earlier versions asked it for
+> far too much, all at the same minute. The fix only works where it is installed.
 >
-> The cause was here since the first version and it is fixed at the root rather than worked around,
-> so nothing you can configure avoids it on an older version. Your archived history is moved to the
-> new series on the first start, hour by hour, and the old one is deleted only once every hour of it
-> has been read back at its new home. The [changelog](CHANGELOG.md) says exactly what it does.
+> If you come from before 2026.9.6, there is a second reason: those versions could take an entire hour of long-term
+> statistics down with them, for **every integration on the machine**. The [changelog](CHANGELOG.md) says exactly what
+> was wrong and how your history is moved.
 
 ## The community benchmark, if you want in
 
@@ -216,8 +213,8 @@ high over those 48 hours, when each is reached, the forecast reliability so you
 know how far to trust it, and `consumption_coverage`, how much of the learn window
 each Energy dashboard source had data for, since a source with gaps is the usual
 reason a projection runs optimistic). Four companion entities, disabled by default, carry the
-same low and high with their times (`battery_min_soc`, `battery_min_soc_time`,
-`battery_max_soc`, `battery_max_soc_time`) for a tile or an automation.
+same low and high with their times (*Battery minimum state of charge*, *Battery maximum state of
+charge*, and the time of each) for a tile or an automation.
 
 It predicts, it never commands. Sending the charge order stays with your own
 automation, which knows your inverter; Helios just tells it what's coming:

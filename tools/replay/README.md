@@ -1,15 +1,20 @@
 # Replay
 
 Re-forecast past days offline, as the integration would have forecast them that morning, and
-score them against the meter. The residual map and the analog library are rebuilt from the
+score them against the meter. The sky map and the analog library are rebuilt from the
 history available at 06:00 local; the archived weather stands in for the forecast weather, so the
 weather error is out of the picture on purpose. What this measures is the learning.
 
-    HA_HOST=192.168.0.2:8123 HA_TOKEN=... PRODUCTION=sensor.your_meter_energy node tools/replay/fetch.mjs
-    .venv/bin/python tools/replay/replay.py --days 30
+    HA_HOST=homeassistant.local:8123 HA_TOKEN=... PRODUCTION=sensor.your_meter_energy ENTRY=your_entry_id \
+      node tools/replay/fetch.mjs
+    python tools/replay/replay.py --days 30
 
-`replay.py` carries the installation's layout as constants; edit them for another roof. `data/`
-stays out of git. Variants of the analog step live in `replay.py` so a change to the learning is
-measured on sixty days before it is written into the integration.
+`fetch.mjs` writes everything in `data/`, which stays out of git: it holds your home's position. Check
+`data/installation.json` before replaying, and add your inverter's limit (`inverter_max_kw`) if it has one.
 
-`pipeline actuel` is the integration's own path (ratio analogs since 2026.9.3); `pipeline 2026.9.2 (watts)` keeps the previous watts library for comparison.
+To try an idea before writing it, change a constant of `analog.py` for one run:
+
+    python tools/replay/replay.py --days 60 --set _W_ALT=3 --set _BANDWIDTH2=0.03
+
+One roof proves nothing: what helps yours can hurt the next one. The weights in place were chosen on dozens of
+installations of the [public benchmark](https://helios-ha.org/benchmark), and checked on others.

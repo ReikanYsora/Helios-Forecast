@@ -67,6 +67,16 @@
 
 > Revision (2026-10-20): clarify elapsed-time intervals on clock-change days
 > (section 2). Field names, units, output surfaces and the card API are unchanged.
+>
+> Revision (2026-12-23), for 2026.12.0. Additions only: nothing the card or an automation reads
+> changes name, unit or shape. (a) `wh_hours` reaches back over the past days (section 1). (b) Each
+> `energy_day_N` carries its hours and its low and high as attributes, and an installation with a
+> configured limit gets sensors for what is held back (section 2). (c) A detail point carries
+> `pv_potential_w` when a limit holds it (section 3). (d) An HTTP endpoint serves the curve to evcc
+> (section 3c). (e) New optional configuration: limits, battery entities and schedules, horizon profile,
+> lines in series (section 5). (f) The learning compares hours on the light announced rather than on the
+> cloud cover, and the model accounts for what a low sun loses (section 5). (g) The entity names of
+> section 2 are corrected: several gave the internal key instead of the entity id.
 
 The integration owns one **config entry per installation**, holding one or more
 **panel lines** (a group of co-oriented panels each). Every surface below is scoped
@@ -115,6 +125,10 @@ async def async_get_solar_forecast(hass, config_entry_id) -> dict:
 - `wh_hours` is hourly predicted production in **watt-hours**, residual-corrected,
   keyed by UTC hour. Horizon: the full 7-day compute; the Energy dashboard renders
   the near-term (today / tomorrow) it needs.
+- It also covers the **days gone by**, up to 90, so a past day shows its forecast next to what was
+  made. A past hour holds what was forecast when it began, kept from one refresh to the next. Hours
+  from before 2026.12.0, or that Home Assistant missed altogether, come from the archive of section 2b
+  (60 days): the forecast today's model would have made.
 - This is the surface that lands the forecast in the **official Energy dashboard**,
   AND the surface the card's baseline layer reads (provider-agnostic: it is HA's
   own, not a Helios-only entity).
@@ -131,13 +145,17 @@ residual-corrected**, so it tracks the site's real behaviour better than a raw
 model. The card does not depend on these entity names for its baseline layer.
 
 Only the everyday values are **enabled by default** (`power_now`, `energy_today_remaining`,
-`energy_day_1` = today, `energy_day_2` = tomorrow, `reliability`, the seven weather
-sensors and, when the battery block is configured, `predicted_battery_soc`). The rest
+`energy_day_1` = today, `energy_day_2` = tomorrow, `forecast_reliability`, the seven weather
+sensors, `predicted_battery_state_of_charge` when the battery block is configured, and
+`power_held_back_now` / `energy_held_back_today` when a limit is). The rest
 of the set below is registered but
 **disabled by default**, so the recorder stays lean and each user enables the entities
 they actually automate on; enabling one later never loses its history.
 
 Days are numbered uniformly, **`day_1` = today** through **`day_7` = J+6**.
+
+The ids below are those Home Assistant gives an entry named *Helios Forecast*; the first part follows the
+name of yours.
 
 Power, now / next hour:
 
@@ -159,7 +177,7 @@ Energy, daily totals over the 7-day horizon:
 
 | Entity | State | Notes |
 |---|---|---|
-| `sensor.helios_forecast_energy_day_1` to `_day_7` | predicted daily total, **kWh** | `device_class: energy` (no `state_class`: a forecast, not a metered total), one per day |
+| `sensor.helios_forecast_energy_day_1` to `_day_7` | predicted daily total, **kWh** | `device_class: energy` (no `state_class`: a forecast, not a metered total), one per day. Attributes, kept off the recorder for the list: `hours` (`[{datetime, hour, kwh, p10_kwh, p90_kwh}]`), the day's own `p10_kwh` and `p90_kwh` (about eight days in ten end up between them; `null` until the band is learned), and `lost_kwh` when a limit is configured |
 | `sensor.helios_forecast_energy_today_remaining` | predicted production left today, **kWh** | the one exception to day numbering, "remaining" only applies to today; drives "run the dishwasher if enough sun left" automations; **0** once the day's forecast is exhausted (from ~23:45 local at the default step), not `unknown` |
 
 Energy, intraday:
@@ -168,6 +186,14 @@ Energy, intraday:
 |---|---|---|
 | `sensor.helios_forecast_energy_this_hour` | predicted production this hour, **kWh** | |
 | `sensor.helios_forecast_energy_next_hour` | predicted production next hour, **kWh** | |
+
+Held back, only when a limit of section 5 is configured:
+
+| Entity | State | Notes |
+|---|---|---|
+| `sensor.helios_forecast_power_held_back_now` | what the installation has no room for right now, **W** | `device_class: power`, `state_class: measurement` |
+| `sensor.helios_forecast_energy_held_back_today` | the same over the day, **kWh** | the hours gone by count when the meters showed the installation at its limit |
+| `sensor.helios_forecast_energy_held_back_tomorrow` | the same for tomorrow, **kWh** | disabled by default |
 
 There is **no `predicted_power` / `predicted_energy` entity**. Both existed only to
 anchor the predicted-production archive to an entity id, and were removed in 2026.9.5
@@ -178,16 +204,16 @@ Forecast quality:
 
 | Entity | State | Notes |
 |---|---|---|
-| `sensor.helios_forecast_reliability` | forecast reliability, **0..100 %** | `state_class: measurement`. Blends learning maturity, recent predicted-vs-actual skill and today's cloud predictability. Attributes: `data_maturity`, `recent_skill`, `today_predictability`, `days_learned`, and a per-horizon-day `per_day` list (chart-style, kept off the recorder). |
-| `sensor.helios_forecast_today_trend` | how much today's predicted total has moved since its frozen daily reference, signed **kWh** | `state_class: measurement`, disabled by default. Positive when the day now looks better than at the reference, negative when worse. Attributes: `reference_kwh`, `reference_time`, `current_kwh`, `direction`. The reference hour is a config knob (section 5). |
+| `sensor.helios_forecast_forecast_reliability` | forecast reliability, **0..100 %** | `state_class: measurement`. Blends learning maturity, recent predicted-vs-actual skill and today's cloud predictability. Attributes: `data_maturity`, `recent_skill`, `today_predictability`, `days_learned`, and a per-horizon-day `per_day` list (chart-style, kept off the recorder). |
+| `sensor.helios_forecast_today_forecast_trend` | how much today's predicted total has moved since its frozen daily reference, signed **kWh** | `state_class: measurement`, disabled by default. Positive when the day now looks better than at the reference, negative when worse. Attributes: `reference_kwh`, `reference_time`, `current_kwh`, `direction`. The reference hour is a config knob (section 5). |
 
 Battery state of charge (2026.9.0, only when the battery block in section 5 is configured):
 
 | Entity | State | Notes |
 |---|---|---|
-| `sensor.helios_forecast_predicted_battery_soc` | near-term projected SoC, **0..100 %** | `device_class: battery`, `state_class: measurement`. The whole 48 h curve rides as a `forecast` attribute (`[{datetime, soc}]`, kept off the recorder), with the low and high over that window (`min_soc` / `max_soc` + times), the forecast `reliability`, and `consumption_coverage` (`{statistic_id: share 0..1}`, the share of the learn window each Energy-dashboard source had data for). Created only when the battery feature is on. |
-| `sensor.helios_forecast_battery_min_soc` / `_battery_max_soc` | the projection's lowest / highest SoC over the 48 h window, **%** | `device_class: battery`, `state_class: measurement`, disabled by default, created with the SoC sensor; `unknown` while there is no projection |
-| `sensor.helios_forecast_battery_min_soc_time` / `_battery_max_soc_time` | when that low / high is reached | `device_class: timestamp`, disabled by default, same lifecycle |
+| `sensor.helios_forecast_predicted_battery_state_of_charge` | near-term projected SoC, **0..100 %** | `device_class: battery`, `state_class: measurement`. The whole 48 h curve rides as a `forecast` attribute (`[{datetime, soc}]`, kept off the recorder), with the low and high over that window (`min_soc` / `max_soc` + times), the forecast `reliability`, and `consumption_coverage` (`{statistic_id: share 0..1}`, the share of the learn window each Energy-dashboard source had data for). Created only when the battery feature is on. |
+| `sensor.helios_forecast_battery_minimum_state_of_charge` / `_battery_maximum_state_of_charge` | the projection's lowest / highest SoC over the 48 h window, **%** | `device_class: battery`, `state_class: measurement`, disabled by default, created with the SoC sensor; `unknown` while there is no projection |
+| `sensor.helios_forecast_battery_minimum_state_of_charge_time` / `_battery_maximum_state_of_charge_time` | when that low / high is reached | `device_class: timestamp`, disabled by default, same lifecycle |
 
 Weather (one sensor per Open-Meteo variable the model reads, enabled by default, showing the
 current hour). They carry **no `state_class`**, deliberately: their history is the archive of
@@ -316,7 +342,8 @@ yet answers `not_found`.
       "pv_p10": 2650,      // analog P10/P90 uncertainty band (null until learning is solid)
       "pv_p90": 3450,
       "ghi": 610,          // global horizontal irradiance at this bucket, W/m2
-      "cloud": 32 }        // cloud cover at this bucket, %
+      "cloud": 32,         // cloud cover at this bucket, %
+      "pv_potential_w": 4100 }  // only when a configured limit holds pv_w: what the sun offers
   ],
   "daily": [
     { "date": "2026-06-11", "kwh": 21.4, "kwh_raw": 22.9 }
@@ -375,6 +402,14 @@ in the scene, turned to its azimuth and tilt, at its own position).
 }
 ```
 
+## 3c. The curve over HTTP, for evcc
+
+`GET /api/helios_forecast/evcc`, behind Home Assistant's own authentication (a long-lived access token in an
+`Authorization: Bearer` header). Answers a JSON array of `{"start", "end", "value"}`: watts, from the quarter of an
+hour in progress to the end of the horizon, instants in UTC as `2026-12-23T12:00:00Z`. It is the format evcc documents
+for a custom solar forecast. `?entry_id=` picks an installation; without it and with several, the answer is a 400 that
+lists them.
+
 ## 4. What the card leaves to the integration
 
 - No more forecast computation: no clear-sky / transposition math, no
@@ -396,7 +431,9 @@ orientation.
 - Panel line geometry: `tilt`, `azimuth`, `kwp`, tracker type, an optional per-line
   inverter cap (kW) that clips that line before the lines are summed, and an optional
   per-line coordinate override (latitude/longitude) for a line mounted somewhere other
-  than the entry's own location.
+  than the entry's own location. A line can also carry a **horizon profile** (obstacle heights in degrees,
+  evenly spaced clockwise from north, 24 to 720 values), which shades its direct light, and be marked as
+  **wired in series with the line before it**: the lines of one string all deliver what the least lit does.
 - Location (defaults to the HA home), optional per entry.
 - Inverter max kW (optional clip) at the entry level, bounding the combined output of all
   lines.
@@ -409,13 +446,19 @@ orientation.
   2026.9.3 stores each past hour as the ratio of its production to the physical
   model of that hour and applies the median ratio of the nearest analogs to today's
   physics, so that the geometry difference between an analog and the hour being
-  forecast stays the physics' business. Curtailed hours are excluded from the learning as right-censored (their
+  forecast stays the physics' business. Since 2026.12.0 the nearest are found by the sun's position, by the
+  light the weather announces as a share of a cloudless sky's, and by the temperature, the recent weeks
+  counting more; and the physics itself carries what a low sun loses to horizon and haze on a typical roof. Curtailed hours are excluded from the learning as right-censored (their
   kWh is a lower bound, not what the sky allowed): from the sky-residual map when
   they fall short of the model, from the analog library altogether. An hour counts
   as curtailed when the battery's hourly maximum state of charge is at 98 % or more
   while the measured average power sits at 92 % or more of the entry-level inverter
-  cap (both from the existing config), or when the curtailment signal below is on
-  for at least half the hour.
+  cap (both from the existing config), when the curtailment signal below is on
+  for at least half the hour, or when an export limit is configured and the grid meters show the hour at it.
+- **Limits (2026.12.0, optional).** A **grid export limit** (kW, 0 included) and an **inverter AC limit** (kW). With
+  either set, `pv_w` and everything derived from it is held to what the house, the battery and the grid can take, step
+  by step along the battery projection; the band follows. The benchmark and the learning keep reading the forecast from
+  before the limits. Without a consumption profile (no Energy dashboard) the limits are not applied.
 - **Curtailment signal (optional):** a binary sensor, input boolean or switch that
   is on while the inverter is held back for a reason the sky cannot explain (zero
   export, a grid limit). Its hours are excluded from the learning as above.
@@ -428,13 +471,15 @@ orientation.
   as translation placeholders; it is retired the moment the problem is gone.
   Repairs are the only surface: the entry stays loaded, the forecast keeps running,
   and no entity changes state or shape because of a finding. A diagnostics download
-  (the configuration, the problem list, learning and consumption counts, the
-  reliability index) is offered on the integration's page.
+  (the configuration with coordinates rounded to a tenth of a degree, the problem list, learning and consumption
+  counts, the reliability index, and since 2026.12.0 what the learning is worth against the bare physics) is offered on the integration's page.
 - **Battery SoC projection (2026.9.0, optional).** A separate block, off unless
   both the usable **capacity (kWh)** and a live **state-of-charge sensor (%)** are
   set; the reserve (min SoC %), round-trip efficiency (%) and charge / discharge
   power caps (kW) are optional. The SoC sensor is the projection's starting point
-  and feeds the curtailment detection above; it is never a cutoff. Home consumption
+  and feeds the curtailment detection above; it is never a cutoff. Since 2026.12.0 a **highest level** can be set,
+  the capacity, the reserve and that level can each be read from an entity, and two **schedule** helpers can name the
+  hours of forced charge and forced discharge. Home consumption
   for the projection is **not** configured here: it is derived from the Home
   Assistant Energy dashboard (solar + grid import - export + battery discharge -
   charge), averaged into a per-weekday-hour profile from recorder history.

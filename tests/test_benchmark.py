@@ -34,8 +34,8 @@ def _payload(**overrides):
         entry_id="01KZ0S5BNAQR1H29CYZXVDC9EE",
         version="2026.9.2",
         emitted_at=_NOW,
-        latitude=44.109959823,
-        longitude=1.404356360,
+        latitude=48.858370123,
+        longitude=2.294481360,
         lines=[{"azimuth": 188.0, "tilt": 13.0, "kwp": 3.0, "tracker": None}],
         country="FR",
         inverter_max_kw=3.0,
@@ -91,11 +91,11 @@ def test_the_payload_carries_the_prediction_the_geometry_and_nothing_else() -> N
 
 def test_coordinates_leave_rounded_to_about_a_kilometre() -> None:
     site = _payload()["site"]
-    assert site["latitude"] == round(44.109959823, COORD_DECIMALS)
-    assert site["longitude"] == round(1.404356360, COORD_DECIMALS)
+    assert site["latitude"] == round(48.858370123, COORD_DECIMALS)
+    assert site["longitude"] == round(2.294481360, COORD_DECIMALS)
     # Rounded, not truncated to the home: the address is gone, the weather grid cell is not.
-    assert abs(site["latitude"] - 44.109959823) < 0.01
-    assert abs(site["longitude"] - 1.404356360) < 0.01
+    assert abs(site["latitude"] - 48.858370123) < 0.01
+    assert abs(site["longitude"] - 2.294481360) < 0.01
 
 
 def test_a_thin_band_travels_as_nothing_rather_than_as_a_number() -> None:

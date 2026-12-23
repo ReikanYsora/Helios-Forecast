@@ -25,7 +25,8 @@ The "returned no weather data" lines (#67, #77, #78, #89) came largely from that
 Everything here was measured by replaying the whole forecast on installations of the public benchmark, with the weather
 as it was announced the day before, from 20 October to 21 December. Thank you to everyone who shares their data: this is
 what it is for. On 57 installations kept aside from the tuning, the error is **9 % smaller hour by hour and 6 % smaller
-over the day**, and 91 % of them come out ahead. It is not magic: most of what is left is the weather being wrong.
+over the day**, and 91 % of them come out ahead. It is not magic: a good part of what is left is the weather itself
+being wrong, and fog is hard for every weather model (#95).
 
 - **A new installation starts much closer.** Close to the horizon, roofs, trees and haze take more than half of what the
   physics promises, by nearly the same amount everywhere, and each home had to learn it alone. The model now knows it. On
@@ -33,7 +34,7 @@ over the day**, and 91 % of them come out ahead. It is not magic: most of what i
 - **Four weather services instead of two** for the light (ECMWF, DWD, Environment Canada, Met Office), averaged. It weighs
   no more on Open-Meteo than the two requests it replaces.
 - **Past hours are matched on the light, not on the cloud cover**, and more closely on where the sun stands, so the shadow
-  of a chimney stays where it falls.
+  of a chimney stays where it falls (#84, #76).
 - **The low / high band is there from the first days**, for nearly every daylight hour (#99). It used to vanish whenever
   the sky was a little unusual.
 - **The sun is where it really is.** It was up to one degree too low in spring and autumn.
@@ -59,7 +60,8 @@ In a step of its own, **Configure** > **Limits and battery details**. Nothing ch
 - **The Energy dashboard keeps the forecast of the days gone by** (#74), as it stood when each hour began. For the days
   before this update, it shows what today's model would have said.
 - **The day sensors carry their hours** (#69) and **a low and a high** (#98): eight days in ten fall between the two.
-- **An address for evcc** (#43): `/api/helios_forecast/evcc`.
+- **An address for evcc** (#43): `/api/helios_forecast/evcc`, in the format its documentation gives. I have not been able to
+  try it on a real evcc: tell me how it goes.
 
 ### New: what the learning is worth, at your place (#109)
 
@@ -81,7 +83,7 @@ figures day by day, that is where this started.
 ### Fixed: starting up
 
 - A slow database no longer cancels the setup (#102). The first forecast comes from physics and weather, and the learning
-  joins as soon as Home Assistant has started.
+  joins as soon as Home Assistant has started. It is very likely what kept some of you on "Initializing" (#87).
 - A slow or silent Open-Meteo, or a network not up yet, no longer leaves the entry in "retrying setup" (#88): the weather
   is kept on disk and used for up to a day. Past that, the sensors turn unavailable rather than out of date.
 
@@ -97,6 +99,7 @@ figures day by day, that is where this started.
 - Clock-change days have their real 23 or 25 hours (#91, by @togo42).
 - A production meter that goes silent and then catches up no longer teaches a dark sky (#71), nor raises "production at
   night" (#79).
+- The public benchmark page answers again, and no longer loses emissions (#97).
 - Wh and MWh sensors are documented as supported, which they are (#104, by @StephanSch).
 
 ---
