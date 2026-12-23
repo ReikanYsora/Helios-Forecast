@@ -650,7 +650,13 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
                 )
                 return None
 
+        ready = self._history_ready
         profile = await self._consumption_profile_for(now)
+        if profile is None and not ready:
+            # Not read before Home Assistant runs: expected at every start, and in words of its own, or the
+            # warning below would count as already said if the consumption were still missing afterwards (#110).
+            self._battery_off("home consumption is read once Home Assistant has started", transient=True)
+            return None
         if profile is None:
             self._battery_off(
                 "home consumption is not available yet from the Energy dashboard, so there is nothing to "
@@ -683,9 +689,9 @@ class HeliosForecastCoordinator(DataUpdateCoordinator[ForecastData]):
 
     def _battery_off(self, reason: str, *, transient: bool = False, not_applicable: bool = False) -> None:
         """No battery walk this time, logging the reason once per distinct reason (re-armed on recovery) so a
-        steady 'off' does not spam the log. ``transient`` (SoC entity briefly unavailable; the state
-        listener retries) and ``not_applicable`` (no battery configured) log at INFO; anything else is an
-        actionable misconfiguration and logs at WARNING."""
+        steady 'off' does not spam the log. ``transient`` (Home Assistant still starting, or an entity briefly
+        unavailable; retried by itself) and ``not_applicable`` (no battery configured) log at INFO; anything
+        else is an actionable misconfiguration and logs at WARNING."""
         if self._battery_off_logged != reason:
             if transient:
                 _LOGGER.info("Helios battery SoC projection is off (transient, will retry): %s", reason)

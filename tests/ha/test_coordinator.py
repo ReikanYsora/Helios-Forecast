@@ -517,6 +517,31 @@ async def test_battery_off_reason_re_logs_once_recovered(hass, caplog) -> None:
     assert len(off_lines) == 2
 
 
+async def test_battery_off_while_starting_is_transient_and_leaves_the_real_warning(hass, monkeypatch, caplog) -> None:
+    """The consumption is not read before Home Assistant runs (#102): expected, so no warning at every start
+    (#110). Still missing once it runs, it is a warning, and the first line must not have silenced it."""
+    entry = _entry(
+        hass,
+        data={"battery_capacity_kwh": 10.0, "battery_soc_entity": "sensor.battery_soc"},
+    )
+    coordinator = HeliosForecastCoordinator(hass, entry)
+    monkeypatch.setattr(coordinator, "_energy_sources", AsyncMock(return_value=None))
+    hass.states.async_set("sensor.battery_soc", "50")
+
+    def off_lines():
+        return [r for r in caplog.records if "battery SoC projection is off" in r.message]
+
+    with caplog.at_level(logging.INFO, logger=coordinator_mod._LOGGER.name):
+        hass.set_state(CoreState.starting)
+        assert await coordinator._battery_plan(entry.data, dt_util.now(), None) is None
+        assert [r.levelno for r in off_lines()] == [logging.INFO]
+        assert "transient" in off_lines()[0].message
+
+        hass.set_state(CoreState.running)
+        assert await coordinator._battery_plan(entry.data, dt_util.now(), None) is None
+    assert [r.levelno for r in off_lines()] == [logging.INFO, logging.WARNING]
+
+
 # --- consumption profile: caching + resilience ------------------------------------------------
 
 
