@@ -76,6 +76,46 @@ def test_sources_grid_unified_top_level_meters() -> None:
     assert (got.grid_import, got.grid_export) == (["sensor.import"], ["sensor.export"])
 
 
+def test_sources_battery_measured_per_direction() -> None:
+    # Since HA 2026.12 a battery can be measured per direction instead of in total. The names read the
+    # other way round: "from_grid" and "from_solar" charge it, "to_home" and "to_grid" discharge it.
+    prefs = {
+        "energy_sources": [
+            {
+                "type": "battery",
+                "stat_energy_from_grid": "sensor.grid_to_bat",
+                "stat_energy_from_solar": "sensor.pv_to_bat",
+                "stat_energy_to_home": "sensor.bat_to_home",
+                "stat_energy_to_grid": "sensor.bat_to_grid",
+            }
+        ]
+    }
+    got = consumption_sources(prefs)
+    assert got.signed == {
+        "sensor.bat_to_home": 1,
+        "sensor.bat_to_grid": 1,
+        "sensor.grid_to_bat": -1,
+        "sensor.pv_to_bat": -1,
+    }
+    assert sorted(got.battery) == sorted(got.signed)
+
+
+def test_sources_battery_with_only_some_directions() -> None:
+    # Home Assistant asks for one charge and one discharge direction at least; the others stay out.
+    prefs = {
+        "energy_sources": [
+            {
+                "type": "battery",
+                "stat_energy_from_solar": "sensor.pv_to_bat",
+                "stat_energy_to_home": "sensor.bat_to_home",
+            }
+        ]
+    }
+    got = consumption_sources(prefs)
+    assert got.signed == {"sensor.bat_to_home": 1, "sensor.pv_to_bat": -1}
+    assert got.battery == ["sensor.bat_to_home", "sensor.pv_to_bat"]
+
+
 def test_sources_missing_pieces_drop_out() -> None:
     assert consumption_sources(None).signed == {}
     assert consumption_sources({}).signed == {}
@@ -92,6 +132,26 @@ def test_profile_signed_sum_per_hour_to_watts() -> None:
     profile = build_consumption_profile(sources, buckets, _UTC)
     assert profile is not None
     assert abs(profile.at(monday_10) - 2000.0) < 1e-9
+
+
+def test_profile_is_the_same_for_a_battery_in_total_or_per_direction() -> None:
+    # Noon: 2 kWh of sun, 1.5 of them into the battery. Evening: the battery gives 0.4 kWh to the home.
+    noon = datetime(2026, 1, 5, 12, tzinfo=_UTC)
+    evening = datetime(2026, 1, 5, 19, tzinfo=_UTC)
+    solar = {"type": "solar", "stat_energy_from": "sensor.pv"}
+    in_total = {"type": "battery", "stat_energy_from": "sensor.out", "stat_energy_to": "sensor.in"}
+    per_direction = {"type": "battery", "stat_energy_from_solar": "sensor.in", "stat_energy_to_home": "sensor.out"}
+    buckets = {
+        "sensor.pv": [_bucket(noon, 2.0), _bucket(evening, 0.0)],
+        "sensor.in": [_bucket(noon, 1.5), _bucket(evening, 0.0)],
+        "sensor.out": [_bucket(noon, 0.0), _bucket(evening, 0.4)],
+    }
+    for battery in (in_total, per_direction):
+        sources = consumption_sources({"energy_sources": [solar, battery]})
+        profile = build_consumption_profile(sources, buckets, _UTC)
+        assert profile is not None
+        assert abs(profile.at(noon) - 500.0) < 1e-9
+        assert abs(profile.at(evening) - 400.0) < 1e-9
 
 
 def test_profile_floors_negative_net_at_zero() -> None:

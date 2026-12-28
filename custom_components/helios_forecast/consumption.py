@@ -37,6 +37,13 @@ class ConsumptionSources:
     battery: List[str] = field(default_factory=list)
 
 
+# The energy meters of a battery: in total, or per direction since Home Assistant 2026.12, never both
+# (homeassistant/components/energy/data.py, BATTERY_SOURCE_SCHEMA). Beware of the names: the total
+# "from" is out of the battery, while "from_grid" and "from_solar" go into it.
+_BATTERY_DISCHARGE = ("stat_energy_from", "stat_energy_to_home", "stat_energy_to_grid")
+_BATTERY_CHARGE = ("stat_energy_to", "stat_energy_from_grid", "stat_energy_from_solar")
+
+
 def _add(signed: Dict[str, int], stat_id: Optional[str], sign: int) -> None:
     if stat_id:
         signed[stat_id] = sign
@@ -46,8 +53,8 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
     """Extract the signed statistic ids for home consumption from the Energy prefs.
 
     Handles both the unified grid format (``stat_energy_from`` / ``stat_energy_to``) and the
-    legacy one (``flow_from`` / ``flow_to`` lists). Missing sources (no battery, no export)
-    simply drop out.
+    legacy one (``flow_from`` / ``flow_to`` lists), and a battery measured in total or per
+    direction. Missing sources (no battery, no export) simply drop out.
     """
     signed: Dict[str, int] = {}
     bought: List[str] = []
@@ -58,9 +65,11 @@ def consumption_sources(prefs: Optional[dict]) -> ConsumptionSources:
         if source_type == "solar":
             _add(signed, src.get("stat_energy_from"), +1)
         elif source_type == "battery":
-            _add(signed, src.get("stat_energy_from"), +1)  # discharge, out of the battery
-            _add(signed, src.get("stat_energy_to"), -1)  # charge, into the battery
-            battery += [src.get("stat_energy_from"), src.get("stat_energy_to")]
+            for key in _BATTERY_DISCHARGE:
+                _add(signed, src.get(key), +1)  # out of the battery
+            for key in _BATTERY_CHARGE:
+                _add(signed, src.get(key), -1)  # into the battery
+            battery += [src.get(key) for key in _BATTERY_DISCHARGE + _BATTERY_CHARGE]
         elif source_type == "grid":
             # The dashboard keeps the grid meters at the top level since the unified source format
             # (homeassistant/components/energy/data.py, GRID_SOURCE_SCHEMA): the import meter in
